@@ -1,0 +1,33 @@
+{
+  "moduleFunctions": [
+    "forward", "fd", "backward", "bk", "back",
+    "left", "lt", "right", "rt",
+    "goto", "setpos", "setposition", "setx", "sety",
+    "setheading", "seth", "home",
+    "circle", "dot",
+    "penup", "pu", "up", "pendown", "pd", "down", "isdown",
+    "pensize", "width", "pencolor", "fillcolor", "color",
+    "begin_fill", "end_fill",
+    "speed", "hideturtle", "ht", "showturtle", "st", "shape",
+    "clear", "reset", "write", "stamp",
+    "position", "pos", "xcor", "ycor", "heading", "distance", "towards",
+    "bgcolor", "title", "Screen", "Turtle", "done", "mainloop", "exitonclick", "colormode",
+    "tracer", "update", "setup"
+  ],
+  "turtleMethods": [
+    "forward", "fd", "backward", "bk", "back",
+    "left", "lt", "right", "rt",
+    "goto", "setpos", "setposition", "setx", "sety",
+    "setheading", "seth", "home",
+    "circle", "dot",
+    "penup", "pu", "up", "pendown", "pd", "down", "isdown",
+    "pensize", "width", "pencolor", "fillcolor", "color",
+    "begin_fill", "end_fill",
+    "speed", "hideturtle", "ht", "showturtle", "st", "shape",
+    "clear", "reset", "write", "stamp",
+    "position", "pos", "xcor", "ycor", "heading", "distance", "towards"
+  ],
+  "screenMethods": [
+    "bgcolor", "title", "tracer", "update", "setup", "exitonclick", "colormode", "clear", "reset"
+  ]
+}

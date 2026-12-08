@@ -1,0 +1,117 @@
+[
+  {
+    "type": "NameError",
+    "pattern": "^name '(.+?)' is not defined$",
+    "message": "Variable '{1}' is not defined. Check its spelling or define it first."
+  },
+  {
+    "type": "SyntaxError",
+    "pattern": "unterminated string literal",
+    "message": "A string is missing its closing quote."
+  },
+  {
+    "type": "SyntaxError",
+    "pattern": "'([(\\[{])' was never closed",
+    "message": "Unmatched bracket '{1}' was never closed."
+  },
+  {
+    "type": "SyntaxError",
+    "pattern": "unmatched '([)\\]}])'",
+    "message": "Unmatched closing bracket '{1}'."
+  },
+  {
+    "type": "SyntaxError",
+    "pattern": "expected ':'",
+    "message": "Missing ':' at the end of the statement."
+  },
+  {
+    "type": "SyntaxError",
+    "pattern": "^invalid syntax",
+    "message": "Invalid Python syntax. Check punctuation, quotes, or structure."
+  },
+  {
+    "type": "IndentationError",
+    "pattern": "expected an indented block",
+    "message": "Expected an indented block on this line."
+  },
+  {
+    "type": "IndentationError",
+    "pattern": "unexpected indent",
+    "message": "Unexpected indentation on this line."
+  },
+  {
+    "type": "IndentationError",
+    "pattern": "unindent does not match",
+    "message": "Indentation does not match any outer block."
+  },
+  {
+    "type": "IndentationError",
+    "pattern": ".*",
+    "message": "Indentation error."
+  },
+  {
+    "type": "TabError",
+    "pattern": ".*",
+    "message": "Inconsistent use of tabs and spaces in indentation."
+  },
+  {
+    "type": "TypeError",
+    "pattern": "unsupported operand type\\(s\\) for (.+?): '(.+?)' and '(.+?)'",
+    "message": "Cannot use '{1}' between {2} and {3}."
+  },
+  {
+    "type": "TypeError",
+    "pattern": "(.+?)\\(\\) takes (\\d+) positional arguments? but (\\d+) (?:was|were) given",
+    "message": "'{1}()' expected {2} argument(s), but got {3}."
+  },
+  {
+    "type": "TypeError",
+    "pattern": "(.+?)\\(\\) missing (\\d+) required positional argument",
+    "message": "'{1}()' is missing {2} required argument(s)."
+  },
+  {
+    "type": "TypeError",
+    "pattern": "'(.+?)' object is not callable",
+    "message": "'{1}' is not a function and cannot be called with ()."
+  },
+  {
+    "type": "ValueError",
+    "pattern": "invalid literal for int\\(\\) with base \\d+: '(.+?)'",
+    "message": "Cannot convert '{1}' to an integer."
+  },
+  {
+    "type": "ZeroDivisionError",
+    "pattern": ".*",
+    "message": "Cannot divide by zero."
+  },
+  {
+    "type": "IndexError",
+    "pattern": ".*",
+    "message": "List index is out of range."
+  },
+  {
+    "type": "KeyError",
+    "pattern": "^(.+)$",
+    "message": "Key {1} was not found in the dictionary."
+  },
+  {
+    "type": "AttributeError",
+    "pattern": "'(.+?)' object has no attribute '(.+?)'",
+    "message": "'{1}' has no attribute or method '{2}'."
+  },
+  {
+    "type": "ModuleNotFoundError",
+    "pattern": "No module named '(.+?)'",
+    "message": "Module '{1}' could not be found."
+  },
+  {
+    "type": "RecursionError",
+    "pattern": ".*",
+    "message": "Maximum recursion depth exceeded."
+  },
+  {
+    "type": "KeyboardInterrupt",
+    "pattern": ".*",
+    "message": "Stopped"
+  }
+]

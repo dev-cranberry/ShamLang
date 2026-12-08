@@ -1,0 +1,287 @@
+/*
+ * Arche IDE Theme Tokens
+ * Single source of truth for all colours, fonts, sizes, spacing, radii, and panel proportions.
+ * Uses CSS light-dark() driven by <meta name="color-scheme"> with data-theme fallback.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* Typography */
+  --font-brand: 'Instrument Serif', 'Georgia', 'Charter', 'Palatino Linotype', 'Book Antiqua', serif;
+  --font-ui: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --font-size-brand: clamp(1.65rem, 2.5vw, 2.35rem);
+  --font-size-ui: 0.9375rem;
+  --font-size-ui-sm: 0.8125rem;
+  --font-size-tab: 0.9375rem;
+  --font-size-editor: clamp(1.125rem, 1.45vw, 1.3125rem);
+  --line-height-editor: 1.6;
+  --font-size-gutter: 0.875rem;
+  --font-size-output: 1.0625rem;
+  --line-height-output: 1.55;
+  --font-size-understand: 1rem;
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.375rem;
+  --space-6: 1.75rem;
+
+  /* Radii & Borders (Apple concentric squircle) */
+  --card-radius: 24px;
+  --card-padding: 8px;
+  --inner-radius: calc(var(--card-radius) - var(--card-padding));
+  --radius-panel: var(--card-radius);
+  --radius-control: var(--inner-radius);
+  --radius-popover: var(--card-radius);
+  --border-width: 1.5px;
+  --border-width-header: 1.5px;
+
+  /* Layout & Panel Proportions (aligned to 1366x768 layout) */
+  --header-height: 4.25rem;
+  --panel-header-height: 2.875rem;
+  --workspace-padding-inline: 1.375rem;
+  --workspace-padding-block: 1.125rem;
+  --panel-gap: 1.375rem;
+  --panel-write-ratio: 2.27fr;
+  --panel-run-ratio: 1fr;
+  --panel-run-min-width: 22.5rem;
+  --tab-min-width: 9.5rem;
+  --tab-height: 2.45rem;
+  --action-btn-min-width: 3.75rem;
+  --understand-max-width: 35rem;
+  --understand-offset: 1.5rem;
+  --target-size: 24px;
+
+  /* Motion */
+  --duration-input-shrink: 150ms;
+  --duration-popover: 120ms;
+  --easing-standard: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Palette — Light defaults (also used as pre-light-dark() fallback) */
+  --color-bg-light: #f8f8f4;
+  --color-bg-dark: #0f0e17;
+
+  --color-surface-light: #e4eae2;
+  --color-surface-dark: #1a1829;
+
+  --color-surface-elevated-light: #ffffff;
+  --color-surface-elevated-dark: #161423;
+
+  --color-surface-hover-light: #d7e0d4;
+  --color-surface-hover-dark: #25223a;
+
+  --color-border-light: #c3cec0;
+  --color-border-dark: rgba(210, 190, 255, 0.2);
+
+  --color-border-strong-light: #899b86;
+  --color-border-strong-dark: rgba(160, 130, 255, 0.45);
+
+  --color-text-primary-light: #1a221a;
+  --color-text-primary-dark: #f2eefc;
+
+  --color-text-output-light: #161d16;
+  --color-text-output-dark: #ffffff;
+
+  --color-text-on-surface-light: #2a382a;
+  --color-text-on-surface-dark: #d2beff;
+
+  --color-text-muted-light: #4f614f;
+  --color-text-muted-dark: rgba(210, 190, 255, 0.62);
+
+  --color-brand-light: #1c241c;
+  --color-brand-dark: #f2eefc;
+
+  --color-accent-light: #1f7429;
+  --color-accent-dark: #a082ff;
+
+  --color-accent-subtle-light: #eaf4ea;
+  --color-accent-subtle-dark: rgba(160, 130, 255, 0.16);
+
+  --color-button-bg-light: #3b523b;
+  --color-button-bg-dark: #a082ff;
+
+  --color-button-bg-hover-light: #2d422d;
+  --color-button-bg-hover-dark: #b49bff;
+
+  --color-button-text-light: #ffffff;
+  --color-button-text-dark: #0f0e17;
+
+  --color-danger-light: #a62626;
+  --color-danger-dark: #f28b82;
+
+  --color-focus-ring-light: #1f7429;
+  --color-focus-ring-dark: #a082ff;
+
+  /* Syntax & Editor Tokens */
+  --syntax-keyword-light: #1b5e20;
+  --syntax-keyword-dark: #c4a7ff;
+
+  --syntax-string-light: #7a4c14;
+  --syntax-string-dark: #9be3e8;
+
+  --syntax-number-light: #0d5c63;
+  --syntax-number-dark: #f6c177;
+
+  --syntax-function-light: #164b78;
+  --syntax-function-dark: #e2d9ff;
+
+  --syntax-variable-light: #1a221a;
+  --syntax-variable-dark: #f2eefc;
+
+  --syntax-operator-light: #465846;
+  --syntax-operator-dark: #b8a8e8;
+
+  --syntax-comment-light: #5c6e5c;
+  --syntax-comment-dark: rgba(210, 190, 255, 0.45);
+
+  --editor-cursor-light: #1f7429;
+  --editor-cursor-dark: #a082ff;
+
+  --editor-selection-light: rgba(31, 116, 41, 0.16);
+  --editor-selection-dark: rgba(160, 130, 255, 0.25);
+
+  --editor-active-line-light: rgba(59, 82, 59, 0.06);
+  --editor-active-line-dark: rgba(210, 190, 255, 0.05);
+
+  --editor-gutter-bg-light: #f8f8f4;
+  --editor-gutter-bg-dark: #0f0e17;
+
+  --editor-gutter-fg-light: #596b59;
+  --editor-gutter-fg-dark: rgba(210, 190, 255, 0.45);
+
+  --scrollbar-track-light: #edf1ec;
+  --scrollbar-track-dark: #161423;
+
+  --scrollbar-thumb-light: #9cad99;
+  --scrollbar-thumb-dark: rgba(160, 130, 255, 0.35);
+
+  /* Resolved semantic tokens (light default for browsers without light-dark) */
+  --color-bg: var(--color-bg-light);
+  --color-surface: var(--color-surface-light);
+  --color-surface-elevated: var(--color-surface-elevated-light);
+  --color-surface-hover: var(--color-surface-hover-light);
+  --color-border: var(--color-border-light);
+  --color-border-strong: var(--color-border-strong-light);
+  --color-text-primary: var(--color-text-primary-light);
+  --color-text-output: var(--color-text-output-light);
+  --color-text-on-surface: var(--color-text-on-surface-light);
+  --color-text-muted: var(--color-text-muted-light);
+  --color-brand: var(--color-brand-light);
+  --color-accent: var(--color-accent-light);
+  --color-accent-subtle: var(--color-accent-subtle-light);
+  --color-button-bg: var(--color-button-bg-light);
+  --color-button-bg-hover: var(--color-button-bg-hover-light);
+  --color-button-text: var(--color-button-text-light);
+  --color-danger: var(--color-danger-light);
+  --color-focus-ring: var(--color-focus-ring-light);
+
+  --syntax-keyword: var(--syntax-keyword-light);
+  --syntax-string: var(--syntax-string-light);
+  --syntax-number: var(--syntax-number-light);
+  --syntax-function: var(--syntax-function-light);
+  --syntax-variable: var(--syntax-variable-light);
+  --syntax-operator: var(--syntax-operator-light);
+  --syntax-comment: var(--syntax-comment-light);
+  --editor-cursor: var(--editor-cursor-light);
+  --editor-selection: var(--editor-selection-light);
+  --editor-active-line: var(--editor-active-line-light);
+  --editor-gutter-bg: var(--editor-gutter-bg-light);
+  --editor-gutter-fg: var(--editor-gutter-fg-light);
+  --scrollbar-track: var(--scrollbar-track-light);
+  --scrollbar-thumb: var(--scrollbar-thumb-light);
+
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+:root:has(> head > meta[name="color-scheme"][content="dark"]) {
+  color-scheme: dark;
+}
+
+:root:has(> head > meta[name="color-scheme"][content="light"]) {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --color-bg: var(--color-bg-dark);
+  --color-surface: var(--color-surface-dark);
+  --color-surface-elevated: var(--color-surface-elevated-dark);
+  --color-surface-hover: var(--color-surface-hover-dark);
+  --color-border: var(--color-border-dark);
+  --color-border-strong: var(--color-border-strong-dark);
+  --color-text-primary: var(--color-text-primary-dark);
+  --color-text-output: var(--color-text-output-dark);
+  --color-text-on-surface: var(--color-text-on-surface-dark);
+  --color-text-muted: var(--color-text-muted-dark);
+  --color-brand: var(--color-brand-dark);
+  --color-accent: var(--color-accent-dark);
+  --color-accent-subtle: var(--color-accent-subtle-dark);
+  --color-button-bg: var(--color-button-bg-dark);
+  --color-button-bg-hover: var(--color-button-bg-hover-dark);
+  --color-button-text: var(--color-button-text-dark);
+  --color-danger: var(--color-danger-dark);
+  --color-focus-ring: var(--color-focus-ring-dark);
+
+  --syntax-keyword: var(--syntax-keyword-dark);
+  --syntax-string: var(--syntax-string-dark);
+  --syntax-number: var(--syntax-number-dark);
+  --syntax-function: var(--syntax-function-dark);
+  --syntax-variable: var(--syntax-variable-dark);
+  --syntax-operator: var(--syntax-operator-dark);
+  --syntax-comment: var(--syntax-comment-dark);
+  --editor-cursor: var(--editor-cursor-dark);
+  --editor-selection: var(--editor-selection-dark);
+  --editor-active-line: var(--editor-active-line-dark);
+  --editor-gutter-bg: var(--editor-gutter-bg-dark);
+  --editor-gutter-fg: var(--editor-gutter-fg-dark);
+  --scrollbar-track: var(--scrollbar-track-dark);
+  --scrollbar-thumb: var(--scrollbar-thumb-dark);
+}
+
+@supports (color: light-dark(white, black)) {
+  :root {
+    --color-bg: light-dark(var(--color-bg-light), var(--color-bg-dark));
+    --color-surface: light-dark(var(--color-surface-light), var(--color-surface-dark));
+    --color-surface-elevated: light-dark(var(--color-surface-elevated-light), var(--color-surface-elevated-dark));
+    --color-surface-hover: light-dark(var(--color-surface-hover-light), var(--color-surface-hover-dark));
+    --color-border: light-dark(var(--color-border-light), var(--color-border-dark));
+    --color-border-strong: light-dark(var(--color-border-strong-light), var(--color-border-strong-dark));
+    --color-text-primary: light-dark(var(--color-text-primary-light), var(--color-text-primary-dark));
+    --color-text-output: light-dark(var(--color-text-output-light), var(--color-text-output-dark));
+    --color-text-on-surface: light-dark(var(--color-text-on-surface-light), var(--color-text-on-surface-dark));
+    --color-text-muted: light-dark(var(--color-text-muted-light), var(--color-text-muted-dark));
+    --color-brand: light-dark(var(--color-brand-light), var(--color-brand-dark));
+    --color-accent: light-dark(var(--color-accent-light), var(--color-accent-dark));
+    --color-accent-subtle: light-dark(var(--color-accent-subtle-light), var(--color-accent-subtle-dark));
+    --color-button-bg: light-dark(var(--color-button-bg-light), var(--color-button-bg-dark));
+    --color-button-bg-hover: light-dark(var(--color-button-bg-hover-light), var(--color-button-bg-hover-dark));
+    --color-button-text: light-dark(var(--color-button-text-light), var(--color-button-text-dark));
+    --color-danger: light-dark(var(--color-danger-light), var(--color-danger-dark));
+    --color-focus-ring: light-dark(var(--color-focus-ring-light), var(--color-focus-ring-dark));
+
+    --syntax-keyword: light-dark(var(--syntax-keyword-light), var(--syntax-keyword-dark));
+    --syntax-string: light-dark(var(--syntax-string-light), var(--syntax-string-dark));
+    --syntax-number: light-dark(var(--syntax-number-light), var(--syntax-number-dark));
+    --syntax-function: light-dark(var(--syntax-function-light), var(--syntax-function-dark));
+    --syntax-variable: light-dark(var(--syntax-variable-light), var(--syntax-variable-dark));
+    --syntax-operator: light-dark(var(--syntax-operator-light), var(--syntax-operator-dark));
+    --syntax-comment: light-dark(var(--syntax-comment-light), var(--syntax-comment-dark));
+    --editor-cursor: light-dark(var(--editor-cursor-light), var(--editor-cursor-dark));
+    --editor-selection: light-dark(var(--editor-selection-light), var(--editor-selection-dark));
+    --editor-active-line: light-dark(var(--editor-active-line-light), var(--editor-active-line-dark));
+    --editor-gutter-bg: light-dark(var(--editor-gutter-bg-light), var(--editor-gutter-bg-dark));
+    --editor-gutter-fg: light-dark(var(--editor-gutter-fg-light), var(--editor-gutter-fg-dark));
+    --scrollbar-track: light-dark(var(--scrollbar-track-light), var(--scrollbar-track-dark));
+    --scrollbar-thumb: light-dark(var(--scrollbar-thumb-light), var(--scrollbar-thumb-dark));
+  }
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target-size: 44px;
+  }
+}

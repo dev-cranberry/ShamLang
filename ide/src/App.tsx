@@ -1,0 +1,915 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { GraphicsPanelHandle } from './components/GraphicsPanel';
+import { FlickeringGrid } from './components/FlickeringGrid';
+import { RunPanel } from './components/RunPanel';
+import {
+  SettingsMenu,
+  type EditorFontSize,
+  type EditorLineSpacing,
+} from './components/SettingsMenu';
+import { UnderstandPanel } from './components/UnderstandPanel';
+import { WriteEditor, type EditorFeatureToggles } from './components/WriteEditor';
+import type { LanguagePack, OutputChunk, RunStatus } from './language/LanguagePack';
+import { formatPythonError } from './language/errorFormatter';
+import type { ExampleProgram } from './examples';
+import type {
+  AnalysisDeviation,
+  CallFrameSnapshot,
+  StepSnapshot,
+  VariableSnapshot,
+} from './workers/protocol';
+
+type ThemePreference = 'light' | 'dark' | 'light dark';
+
+interface EditorTab {
+  id: string;
+  name: string;
+  code: string;
+}
+
+interface AppProps {
+  pack: LanguagePack;
+}
+
+const THEME_STORAGE_KEY = 'arche-color-scheme';
+const SESSION_STORAGE_KEY = 'arche-session-v1';
+const ANALYSIS_DEBOUNCE_MS = 300;
+const AUTOSAVE_DEBOUNCE_MS = 400;
+
+interface SavedSession {
+  tabs: EditorTab[];
+  activeTabId: string;
+  nextTabCounter: number;
+}
+
+function readSavedSession(pack: LanguagePack): SavedSession {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SavedSession>;
+      if (
+        Array.isArray(parsed.tabs) &&
+        parsed.tabs.length > 0 &&
+        parsed.tabs.every((t) => typeof t?.id === 'string' && typeof t?.name === 'string' && typeof t?.code === 'string')
+      ) {
+        const tabs = parsed.tabs.map((t, idx) => {
+          if (idx !== 0) return t;
+          const isOldDefault =
+            t.code.trim() === '' ||
+            t.code === 'name = input("Your name: ")\nprnt("Hello " + name)';
+          return {
+            ...t,
+            name: pack.defaultFileName,
+            code: isOldDefault ? pack.defaultCode : t.code,
+          };
+        });
+        const activeId =
+          typeof parsed.activeTabId === 'string' &&
+          tabs.some((t) => t.id === parsed.activeTabId)
+            ? parsed.activeTabId
+            : tabs[0].id;
+        const counter =
+          typeof parsed.nextTabCounter === 'number' && parsed.nextTabCounter > 1
+            ? parsed.nextTabCounter
+            : tabs.length + 1;
+        return { tabs, activeTabId: activeId, nextTabCounter: counter };
+      }
+    }
+  } catch {
+    // Ignore malformed or blocked storage.
+  }
+
+  return {
+    tabs: [
+      {
+        id: 'tab-1',
+        name: pack.defaultFileName,
+        code: pack.defaultCode,
+      },
+    ],
+    activeTabId: 'tab-1',
+    nextTabCounter: 2,
+  };
+}
+
+function readInitialTheme(): ThemePreference {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light dark') {
+      return saved;
+    }
+  } catch {
+    // Ignore storage read failures in restricted contexts.
+  }
+  return 'dark';
+}
+
+function resolveEffectiveTheme(pref: ThemePreference): 'light' | 'dark' {
+  if (pref === 'light dark') {
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  return pref;
+}
+
+function applyThemeToDocument(pref: ThemePreference): void {
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+  if (meta) {
+    meta.content = pref;
+  }
+  document.documentElement.dataset.theme = resolveEffectiveTheme(pref);
+}
+
+export function App({ pack }: AppProps) {
+  const initialSession = useMemo(() => readSavedSession(pack), [pack]);
+  const [tabs, setTabs] = useState<EditorTab[]>(initialSession.tabs);
+  const [activeTabId, setActiveTabId] = useState(initialSession.activeTabId);
+  const [editingTabId, setEditingTabId] = useState<string | null>(null);
+  const [editingTabName, setEditingTabName] = useState('');
+  const tabNameInputRef = useRef<HTMLInputElement | null>(null);
+  const nextTabCounterRef = useRef(initialSession.nextTabCounter);
+  const hasUnsavedChangesRef = useRef(false);
+  const isFirstSessionEffectRef = useRef(true);
+
+  const [theme, setTheme] = useState<ThemePreference>(readInitialTheme);
+  const [features, setFeatures] = useState<EditorFeatureToggles>({
+    lineNumbers: true,
+    lineWrapping: false,
+    highlightActiveLine: false,
+  });
+  const [fontSize, setFontSize] = useState<EditorFontSize>('md');
+  const [lineSpacing, setLineSpacing] = useState<EditorLineSpacing>('normal');
+
+  const [deviations, setDeviations] = useState<AnalysisDeviation[]>([]);
+  const [selectedDeviationId, setSelectedDeviationId] = useState<string | null>(null);
+  const [isUnderstandOpen, setIsUnderstandOpen] = useState(false);
+
+  const [status, setStatus] = useState<RunStatus>('idle');
+  const [outputChunks, setOutputChunks] = useState<OutputChunk[]>([]);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+  const [errorLine, setErrorLine] = useState<number | null>(null);
+  const [hasGraphics, setHasGraphics] = useState(false);
+  const [isGraphicsPlaying, setIsGraphicsPlaying] = useState(false);
+  const graphicsRef = useRef<GraphicsPanelHandle | null>(null);
+
+  const [isStepMode, setIsStepMode] = useState(false);
+  const [stepLine, setStepLine] = useState<number | null>(null);
+  const [callStack, setCallStack] = useState<CallFrameSnapshot[]>([]);
+  const [isStepPlaying, setIsStepPlaying] = useState(false);
+  const [writeRatio, setWriteRatio] = useState(0.694);
+  const workspaceRef = useRef<HTMLElement | null>(null);
+
+  const analysisRequestIdRef = useRef(0);
+  const syntaxExtension = useMemo(() => pack.getSyntaxExtension?.(), [pack]);
+
+  const activeTab = useMemo(
+    () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
+    [tabs, activeTabId],
+  );
+
+  const activeDeviation = useMemo(
+    () => deviations.find((d) => d.id === selectedDeviationId) ?? deviations[0] ?? null,
+    [deviations, selectedDeviationId],
+  );
+
+  // Sync theme preference to <meta name="color-scheme">, data-theme, and cross-tab storage.
+  useEffect(() => {
+    applyThemeToDocument(theme);
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // Non-fatal if storage is blocked.
+    }
+
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+    const handleMediaChange = () => {
+      if (theme === 'light dark') {
+        applyThemeToDocument('light dark');
+      }
+    };
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY) {
+        const next = readInitialTheme();
+        setTheme(next);
+        applyThemeToDocument(next);
+      }
+    };
+
+    mediaQuery.addEventListener('change', handleMediaChange);
+    window.addEventListener('storage', handleStorage);
+  return () => {
+      mediaQuery.removeEventListener('change', handleMediaChange);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [theme]);
+
+  // Subscribe to LanguagePack output, status, and mid-run input events.
+  useEffect(() => {
+    const offOutput = pack.onOutput((chunk) => {
+      setOutputChunks((prev) => [...prev, chunk]);
+      if (chunk.stream === 'stderr') {
+        const parsed = formatPythonError(chunk.text);
+        if (parsed.line !== null) {
+          setErrorLine(parsed.line);
+        }
+      }
+    });
+
+    const offStatus = pack.onStatusChange((nextStatus) => {
+      setStatus(nextStatus);
+      if (nextStatus === 'idle') {
+        setPendingPrompt(null);
+        setIsStepMode(false);
+        setStepLine(null);
+        setIsStepPlaying(false);
+      }
+    });
+
+    const offInput = pack.onInputRequest((promptText) => {
+      setPendingPrompt(promptText);
+      setIsStepPlaying(false);
+    });
+
+    const offGraphics = pack.onGraphics?.((commands) => {
+      if (commands.length === 0) return;
+      setHasGraphics(true);
+      graphicsRef.current?.enqueue(commands);
+    });
+
+    const offStep = pack.onStepPaused?.((snapshot: StepSnapshot) => {
+      setStepLine(snapshot.line);
+      setCallStack((prevStack) => {
+        if (!snapshot.isDelta) {
+          return snapshot.callStack;
+        }
+        return snapshot.callStack.map((frame, idx) => {
+          const prevFrame =
+            prevStack[idx]?.functionName === frame.functionName ? prevStack[idx] : undefined;
+          if (!prevFrame) return frame;
+
+          const merged = new Map<string, VariableSnapshot>(
+            prevFrame.variables.map((v) => [v.name, { ...v, changed: false }]),
+          );
+          for (const v of frame.variables) {
+            merged.set(v.name, v);
+          }
+          return {
+            functionName: frame.functionName,
+            variables: Array.from(merged.values()),
+          };
+        });
+      });
+    });
+
+    return () => {
+      offOutput();
+      offStatus();
+      offInput();
+      offGraphics?.();
+      offStep?.();
+    };
+  }, [pack]);
+
+  // Debounced analysis (~300 ms) that discards stale out-of-order results.
+  useEffect(() => {
+    const requestId = ++analysisRequestIdRef.current;
+    const codeSnapshot = activeTab.code;
+
+    const timer = window.setTimeout(() => {
+      void pack.analyse(codeSnapshot).then((result) => {
+        if (requestId !== analysisRequestIdRef.current) {
+          return;
+        }
+        setDeviations(result.deviations);
+        if (result.deviations.length === 0) {
+          setIsUnderstandOpen(false);
+          setSelectedDeviationId(null);
+        } else {
+          setSelectedDeviationId((prev) =>
+            prev && result.deviations.some((d) => d.id === prev)
+              ? prev
+              : result.deviations[0].id,
+          );
+        }
+      });
+    }, ANALYSIS_DEBOUNCE_MS);
+  return () => {
+      window.clearTimeout(timer);
+    };
+  }, [pack, activeTab.code]);
+
+  // Autosave session (debounced) and warn before closing if unsaved changes are pending.
+  useEffect(() => {
+    if (isFirstSessionEffectRef.current) {
+      isFirstSessionEffectRef.current = false;
+      return;
+    }
+
+    hasUnsavedChangesRef.current = true;
+    const payload: SavedSession = {
+      tabs,
+      activeTabId,
+      nextTabCounter: nextTabCounterRef.current,
+    };
+
+    const timer = window.setTimeout(() => {
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(payload));
+        hasUnsavedChangesRef.current = false;
+      } catch {
+        // Ignore storage quota / privacy mode errors.
+      }
+    }, AUTOSAVE_DEBOUNCE_MS);
+  return () => window.clearTimeout(timer);
+  }, [tabs, activeTabId]);
+
+  useEffect(() => {
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (hasUnsavedChangesRef.current) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+  return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, []);
+
+  const handleCodeChange = useCallback(
+    (nextCode: string) => {
+      setErrorLine(null);
+      setTabs((prev) =>
+        prev.map((tab) => (tab.id === activeTab.id ? { ...tab, code: nextCode } : tab)),
+      );
+    },
+    [activeTab.id],
+  );
+
+  const handleSelectDeviation = useCallback((deviation: AnalysisDeviation) => {
+    setSelectedDeviationId(deviation.id);
+    setIsUnderstandOpen((prevOpen) => {
+      if (prevOpen && selectedDeviationId === deviation.id) {
+        return false;
+      }
+      return true;
+    });
+  }, [selectedDeviationId]);
+
+  const handleCloseUnderstand = useCallback(() => {
+    setIsUnderstandOpen(false);
+  }, []);
+
+  const handleToggleFeature = useCallback((key: keyof EditorFeatureToggles) => {
+    setFeatures((prev) => ({ ...prev, [key]: !prev[key] }));
+  }, []);
+
+  // Apply Looks Settings (font size & line spacing) to CSS variables.
+  useEffect(() => {
+    const sizeMap: Record<EditorFontSize, string> = {
+      sm: '1rem',
+      md: 'clamp(1.125rem, 1.45vw, 1.3125rem)',
+      lg: 'clamp(1.3125rem, 1.7vw, 1.5rem)',
+    };
+    const spacingMap: Record<EditorLineSpacing, string> = {
+      compact: '1.35',
+      normal: '1.6',
+      relaxed: '1.9',
+    };
+    document.documentElement.style.setProperty('--font-size-editor', sizeMap[fontSize]);
+    document.documentElement.style.setProperty('--line-height-editor', spacingMap[lineSpacing]);
+  }, [fontSize, lineSpacing]);
+
+  const handleRun = useCallback(() => {
+    // Enter running state immediately (< 100 ms requirement) before async work begins.
+    setPendingPrompt(null);
+    setOutputChunks([]);
+    setErrorLine(null);
+    setHasGraphics(false);
+    setIsGraphicsPlaying(false);
+    setIsStepMode(false);
+    setStepLine(null);
+    setCallStack([]);
+    setIsStepPlaying(false);
+    graphicsRef.current?.reset();
+    setStatus('running');
+    void pack.run(activeTab.code);
+  }, [pack, activeTab.code]);
+
+  const handleStartStep = useCallback(() => {
+    if (!pack.startStep) return;
+    setPendingPrompt(null);
+    setOutputChunks([]);
+    setErrorLine(null);
+    setHasGraphics(false);
+    setIsGraphicsPlaying(false);
+    setIsStepMode(true);
+    setStepLine(null);
+    setCallStack([]);
+    setIsStepPlaying(false);
+    graphicsRef.current?.reset();
+    setStatus('running');
+    void pack.startStep(activeTab.code);
+  }, [pack, activeTab.code]);
+
+  const handleStepNext = useCallback(() => {
+    pack.stepNext?.();
+  }, [pack]);
+
+  const handleStepContinue = useCallback(() => {
+    setIsStepPlaying(false);
+    setStepLine(null);
+    setIsStepMode(false);
+    pack.stepContinue?.();
+  }, [pack]);
+
+  const handleRunToLine = useCallback(
+    (line: number) => {
+      setIsStepPlaying(false);
+      pack.runToLine?.(line);
+    },
+    [pack],
+  );
+
+  // Auto-step timer at lowest speed when Auto is active in step mode.
+  useEffect(() => {
+    if (!isStepMode || !isStepPlaying || pendingPrompt !== null || stepLine === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      pack.stepNext?.();
+    }, 950);
+    return () => window.clearTimeout(timer);
+  }, [isStepMode, isStepPlaying, pendingPrompt, stepLine, pack]);
+
+  const handleClearOutput = useCallback(() => {
+    setOutputChunks([]);
+    setErrorLine(null);
+  }, []);
+
+  const handleStop = useCallback(() => {
+    if (pendingPrompt !== null) {
+      const prompt = pendingPrompt;
+      setOutputChunks((prev) => [...prev, { text: `${prompt}\n`, stream: 'stdout' }]);
+      setPendingPrompt(null);
+    }
+    graphicsRef.current?.stopPlayback();
+    setIsGraphicsPlaying(false);
+    setIsStepPlaying(false);
+    setIsStepMode(false);
+    setStepLine(null);
+    pack.stop();
+    setStatus('idle');
+  }, [pack, pendingPrompt]);
+
+  const effectiveStatus: RunStatus =
+    status === 'waiting_input'
+      ? 'waiting_input'
+      : status === 'running' || isGraphicsPlaying
+        ? 'running'
+        : 'idle';
+
+  // Global shortcuts: Ctrl/Cmd+Enter to Run, F10/Enter to Step in step mode, Esc to Stop.
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+        event.preventDefault();
+        handleRun();
+        return;
+      }
+
+      if (event.key === 'Escape' && effectiveStatus !== 'idle') {
+        event.preventDefault();
+        handleStop();
+        return;
+      }
+
+      if (isStepMode && pendingPrompt === null) {
+        const target = event.target as HTMLElement | null;
+        const isInputTarget =
+          target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
+        if (event.key === 'F10' || (event.key === 'Enter' && !isInputTarget)) {
+          event.preventDefault();
+          handleStepNext();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [effectiveStatus, handleRun, handleStepNext, handleStop, isStepMode, pendingPrompt]);
+
+  const handleSubmitInput = useCallback(
+    (text: string) => {
+      const prompt = pendingPrompt ?? '';
+      setOutputChunks((prev) => [
+        ...prev,
+        { text: `${prompt}${text}\n`, stream: 'stdout' },
+      ]);
+      setPendingPrompt(null);
+      pack.provideInput(text);
+    },
+    [pack, pendingPrompt],
+  );
+
+  const defaultExtension = useMemo(() => {
+    const extDot = pack.defaultFileName.lastIndexOf('.');
+    return extDot >= 0 ? pack.defaultFileName.slice(extDot) : '';
+  }, [pack.defaultFileName]);
+
+  const handleStartRenameTab = useCallback((tab: EditorTab) => {
+    setActiveTabId(tab.id);
+    setEditingTabId(tab.id);
+    setEditingTabName(tab.name);
+    requestAnimationFrame(() => {
+      tabNameInputRef.current?.focus();
+      tabNameInputRef.current?.select();
+    });
+  }, []);
+
+  const handleAddTab = useCallback(() => {
+    const idx = nextTabCounterRef.current++;
+    const newTab: EditorTab = {
+      id: `tab-${idx}`,
+      name: '',
+      code: '',
+    };
+    setTabs((prev) => [...prev, newTab]);
+    setActiveTabId(newTab.id);
+    setEditingTabId(newTab.id);
+    setEditingTabName('');
+    setIsUnderstandOpen(false);
+    requestAnimationFrame(() => {
+      tabNameInputRef.current?.focus();
+    });
+  }, []);
+
+  const handleCommitTabName = useCallback(
+    (tabId: string) => {
+      const trimmed = editingTabName.trim();
+      if (!trimmed) {
+        setTabs((prev) => {
+          const filtered = prev.filter((t) => t.id !== tabId);
+          if (filtered.length === 0) {
+            return [{ id: tabId, name: pack.defaultFileName, code: '' }];
+          }
+          if (activeTabId === tabId) {
+            setActiveTabId(filtered[filtered.length - 1].id);
+          }
+          return filtered;
+        });
+      } else {
+        const finalName =
+          defaultExtension && !trimmed.includes('.') ? `${trimmed}${defaultExtension}` : trimmed;
+        setTabs((prev) =>
+          prev.map((t) => (t.id === tabId ? { ...t, name: finalName } : t)),
+        );
+      }
+      setEditingTabId(null);
+      setEditingTabName('');
+    },
+    [activeTabId, defaultExtension, editingTabName, pack.defaultFileName],
+  );
+
+  const handleCancelTabName = useCallback(
+    (tabId: string) => {
+      setTabs((prev) => {
+        const target = prev.find((t) => t.id === tabId);
+        if (target && target.name === '') {
+          const filtered = prev.filter((t) => t.id !== tabId);
+          if (filtered.length > 0 && activeTabId === tabId) {
+            setActiveTabId(filtered[filtered.length - 1].id);
+          }
+          return filtered.length > 0 ? filtered : prev;
+        }
+        return prev;
+      });
+      setEditingTabId(null);
+      setEditingTabName('');
+    },
+    [activeTabId],
+  );
+
+  const handleCloseTab = useCallback(
+    (tabId: string) => {
+      setTabs((prev) => {
+        if (prev.length === 1) {
+          return [{ ...prev[0], name: pack.defaultFileName, code: '' }];
+        }
+        const index = prev.findIndex((t) => t.id === tabId);
+        const filtered = prev.filter((t) => t.id !== tabId);
+        if (tabId === activeTabId) {
+          const fallback = filtered[Math.max(0, index - 1)] ?? filtered[0];
+          setActiveTabId(fallback.id);
+        }
+        return filtered;
+      });
+    },
+    [activeTabId, pack.defaultFileName],
+  );
+
+  const handleDownloadFile = useCallback(() => {
+    const fileName =
+      defaultExtension && !activeTab.name.includes('.')
+        ? `${activeTab.name}${defaultExtension}`
+        : activeTab.name || pack.defaultFileName;
+    const blob = new Blob([activeTab.code], { type: 'text/x-python;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, [activeTab.code, activeTab.name, defaultExtension, pack.defaultFileName]);
+
+  const handleUploadFile = useCallback(
+    (file: File) => {
+      void file.text().then((content) => {
+        const idx = nextTabCounterRef.current++;
+        const newTab: EditorTab = {
+          id: `tab-${idx}`,
+          name: file.name,
+          code: content,
+        };
+        setTabs((prev) => [...prev, newTab]);
+        setActiveTabId(newTab.id);
+        setIsUnderstandOpen(false);
+      });
+    },
+    [],
+  );
+
+  const handleOpenExample = useCallback((example: ExampleProgram) => {
+    const idx = nextTabCounterRef.current++;
+    const newTab: EditorTab = {
+      id: `tab-${idx}`,
+      name: example.fileName,
+      code: example.code,
+    };
+    setTabs((prev) => [...prev, newTab]);
+    setActiveTabId(newTab.id);
+    setIsUnderstandOpen(false);
+  }, []);
+
+  const handleResizerPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const workspace = workspaceRef.current;
+    if (!workspace) return;
+
+    const rect = workspace.getBoundingClientRect();
+    const titleGroup = workspace.querySelector<HTMLElement>('.run-header-title-group');
+    const actionsEl = workspace.querySelector<HTMLElement>('.run-actions');
+    const minRunWidthPx =
+      titleGroup && actionsEl
+        ? titleGroup.scrollWidth + actionsEl.offsetWidth + 56
+        : 360;
+    const maxWriteRatio = Math.max(0.2, Math.min(0.85, (rect.width - minRunWidthPx - 12) / rect.width));
+
+    let latestRatio = writeRatio;
+    let rafId = 0;
+
+    const applyRatio = (ratio: number) => {
+      workspace.style.gridTemplateColumns = `${(ratio * 100).toFixed(3)}% 12px minmax(0, 1fr)`;
+    };
+
+    const updateFromClientX = (clientX: number) => {
+      const next = (clientX - rect.left) / rect.width;
+      latestRatio = Math.min(maxWriteRatio, Math.max(0.2, next));
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(() => {
+          rafId = 0;
+          applyRatio(latestRatio);
+        });
+      }
+    };
+
+    document.body.style.userSelect = 'none';
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      updateFromClientX(moveEvent.clientX);
+    };
+
+    const onPointerUp = () => {
+      if (rafId) {
+        window.cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      document.body.style.userSelect = '';
+      applyRatio(latestRatio);
+      setWriteRatio(latestRatio);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+  }, [writeRatio]);
+
+  return (
+    <div className="arche-shell">
+      <FlickeringGrid squareSize={4} gridGap={6} color="#6B7280" maxOpacity={0.28} flickerChance={0.1} />
+      <header className="arche-header">
+        <div className="arche-header-left">
+          <h1 className="arche-wordmark">ShamLang</h1>
+
+          <nav className="arche-tabs" aria-label="Open files">
+            <ul className="arche-tab-list">
+              {tabs.map((tab) => {
+                const isActive = tab.id === activeTab.id;
+                const isEditing = tab.id === editingTabId;
+  return (
+                  <li key={tab.id} className={`arche-tab${isActive ? ' is-active' : ''}`}>
+                    {isEditing ? (
+                      <span className="arche-tab-name-sizer">
+                        <span className="arche-tab-name-mirror" aria-hidden="true">
+                          {editingTabName || ' '}
+                        </span>
+                        <input
+                          ref={tabNameInputRef}
+                          type="text"
+                          className="arche-tab-name-input"
+                          value={editingTabName}
+                          onChange={(e) => setEditingTabName(e.target.value)}
+                          onBlur={() => handleCommitTabName(tab.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
+                              handleCommitTabName(tab.id);
+                            } else if (e.key === 'Escape') {
+                              e.preventDefault();
+                              handleCancelTabName(tab.id);
+                            }
+                          }}
+                          aria-label="New file name"
+                          autoComplete="off"
+                          spellCheck={false}
+                        />
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="arche-tab-select"
+                        onClick={() => setActiveTabId(tab.id)}
+                        onDoubleClick={() => handleStartRenameTab(tab)}
+                        aria-current={isActive ? 'page' : undefined}
+                      >
+                        {tab.name}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="arche-tab-close"
+                      onClick={() => handleCloseTab(tab.id)}
+                      aria-label={`Close ${tab.name || 'new file'}`}
+                    >
+                      ×
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <button
+              type="button"
+              className="arche-new-tab-btn"
+              onClick={handleAddTab}
+              aria-label="New file tab"
+            >
+              <img className="ide-icon-img" src="/icons/add.png" alt="" />
+            </button>
+          </nav>
+        </div>
+
+        <div className="arche-header-right">
+          <button
+            type="button"
+            className="settings-trigger-btn"
+            onClick={handleDownloadFile}
+            aria-label="Download .py"
+            title="Download .py"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="7 10 12 15 17 10" />
+              <line x1="12" y1="15" x2="12" y2="3" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            className="settings-trigger-btn"
+            onClick={() => {
+              const input = document.getElementById('header-upload-input') as HTMLInputElement | null;
+              input?.click();
+            }}
+            aria-label="Upload .py"
+            title="Upload .py"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+          </button>
+          <input
+            id="header-upload-input"
+            type="file"
+            accept=".py,text/x-python,text/plain"
+            className="visually-hidden"
+            tabIndex={-1}
+            aria-hidden="true"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                handleUploadFile(file);
+                e.target.value = '';
+              }
+            }}
+          />
+          <SettingsMenu
+            features={features}
+            onToggleFeature={handleToggleFeature}
+            fontSize={fontSize}
+            onFontSizeChange={setFontSize}
+            lineSpacing={lineSpacing}
+            onLineSpacingChange={setLineSpacing}
+            onOpenExample={handleOpenExample}
+          />
+        </div>
+      </header>
+
+      <main
+        ref={workspaceRef}
+        className="arche-workspace"
+        style={
+          {
+            '--panel-write-ratio': `${writeRatio}fr`,
+            '--panel-run-ratio': `${1 - writeRatio}fr`,
+          } as React.CSSProperties
+        }
+      >
+        <section className="panel panel-write" aria-label="Write">
+          <WriteEditor
+            code={activeTab.code}
+            onChange={handleCodeChange}
+            deviations={deviations}
+            onSelectDeviation={handleSelectDeviation}
+            errorLine={errorLine}
+            stepLine={stepLine}
+            isStepMode={isStepMode}
+            onRunToLine={handleRunToLine}
+            features={features}
+            syntaxExtension={syntaxExtension}
+          />
+
+          <UnderstandPanel
+            deviation={activeDeviation}
+            isOpen={isUnderstandOpen}
+            onClose={handleCloseUnderstand}
+          />
+        </section>
+
+        <div
+          className="panel-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize code and output panels"
+          tabIndex={0}
+          onPointerDown={handleResizerPointerDown}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              setWriteRatio((r) => Math.max(0.2, r - 0.03));
+            } else if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              setWriteRatio((r) => Math.min(0.85, r + 0.03));
+            }
+          }}
+        />
+
+        <RunPanel
+          outputChunks={outputChunks}
+          status={effectiveStatus}
+          pendingPrompt={pendingPrompt}
+          hasGraphics={hasGraphics}
+          graphicsRef={graphicsRef}
+          onGraphicsPlaybackChange={setIsGraphicsPlaying}
+          onClearGraphics={() => setHasGraphics(false)}
+          isStepMode={isStepMode}
+          stepLine={stepLine}
+          isStepPlaying={isStepPlaying}
+          callStack={callStack}
+          supportsStep={Boolean(pack.startStep)}
+          onRun={handleRun}
+          onStartStep={handleStartStep}
+          onStepNext={handleStepNext}
+          onToggleStepPlay={() => setIsStepPlaying((p) => !p)}
+          onStepContinue={handleStepContinue}
+          onStop={handleStop}
+          onClear={handleClearOutput}
+          onSubmitInput={handleSubmitInput}
+        />
+      </main>
+    </div>
+  );
+}
