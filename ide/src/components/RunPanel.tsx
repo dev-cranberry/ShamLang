@@ -189,29 +189,29 @@ export function RunPanel({
         <div className="run-actions">
           <button
             type="button"
-            className={`run-icon-btn copy-btn${copied ? ' copied' : ''}`}
+            className={`run-icon-btn copy-btn icon-btn-copy${copied ? ' copied' : ''}`}
             onClick={handleCopyOutput}
             disabled={outputChunks.length === 0}
             aria-label={copied ? 'Copied output' : 'Copy output'}
             title={copied ? 'Copied' : 'Copy output'}
           >
             <span className="copy-icon" aria-hidden="true">
-              <img className="ic-copy ide-icon-img" src="/icons/copy.png" alt="" />
-              <img className="ic-check ide-icon-img" src="/icons/done.png" alt="" />
+              <span className="material-symbols-outlined ic-copy">content_copy</span>
+              <span className="material-symbols-outlined ic-check">check</span>
             </span>
           </button>
 
           <button
             type="button"
-            className={`run-icon-btn copy-btn${cleared ? ' copied' : ''}`}
+            className={`run-icon-btn copy-btn icon-btn-delete${cleared ? ' copied' : ''}`}
             onClick={handleClearOutput}
             disabled={outputChunks.length === 0 && !isWaitingForInput}
             aria-label={cleared ? 'Cleared output' : 'Clear output'}
             title={cleared ? 'Cleared' : 'Clear output'}
           >
             <span className="copy-icon" aria-hidden="true">
-              <img className="ic-copy ide-icon-img" src="/icons/delete.png" alt="" />
-              <img className="ic-check ide-icon-img" src="/icons/done.png" alt="" />
+              <span className="material-symbols-outlined ic-copy">delete</span>
+              <span className="material-symbols-outlined ic-check">check</span>
             </span>
           </button>
 
@@ -233,15 +233,9 @@ export function RunPanel({
             onClick={isStepMode ? onStepContinue : onRun}
             aria-label={isStepMode ? 'Finish' : isRunning ? 'Restart run' : 'Run code'}
           >
-            <svg
-              aria-hidden="true"
-              className="action-icon"
-              viewBox="0 0 16 16"
-              width="12"
-              height="12"
-            >
-              <polygon points="3,2 14,8 3,14" fill="currentColor" />
-            </svg>
+            <span className="material-symbols-outlined action-icon action-icon-fill" aria-hidden="true">
+              play_arrow
+            </span>
             <span>{isStepMode ? 'Finish' : 'Run'}</span>
           </button>
 
@@ -262,23 +256,9 @@ export function RunPanel({
             onClick={onStop}
             aria-label="Stop execution"
           >
-            <svg
-              aria-hidden="true"
-              className="action-icon"
-              viewBox="0 0 16 16"
-              width="11"
-              height="11"
-            >
-              <rect
-                x="2.5"
-                y="2.5"
-                width="11"
-                height="11"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-              />
-            </svg>
+            <span className="material-symbols-outlined action-icon action-icon-fill" aria-hidden="true">
+              stop
+            </span>
             <span>Stop</span>
           </button>
         </div>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BrandLogo } from './components/BrandLogo';
 import type { GraphicsPanelHandle } from './components/GraphicsPanel';
 import { FlickeringGrid } from './components/FlickeringGrid';
 import { RunPanel } from './components/RunPanel';
@@ -136,8 +137,8 @@ export function App({ pack }: AppProps) {
     lineWrapping: false,
     highlightActiveLine: false,
   });
-  const [fontSize, setFontSize] = useState<EditorFontSize>('md');
-  const [lineSpacing, setLineSpacing] = useState<EditorLineSpacing>('normal');
+  const [fontSize, setFontSize] = useState<EditorFontSize>(18);
+  const [lineSpacing, setLineSpacing] = useState<EditorLineSpacing>(1.6);
 
   const [deviations, setDeviations] = useState<AnalysisDeviation[]>([]);
   const [selectedDeviationId, setSelectedDeviationId] = useState<string | null>(null);
@@ -365,18 +366,8 @@ export function App({ pack }: AppProps) {
 
   // Apply Looks Settings (font size & line spacing) to CSS variables.
   useEffect(() => {
-    const sizeMap: Record<EditorFontSize, string> = {
-      sm: '1rem',
-      md: 'clamp(1.125rem, 1.45vw, 1.3125rem)',
-      lg: 'clamp(1.3125rem, 1.7vw, 1.5rem)',
-    };
-    const spacingMap: Record<EditorLineSpacing, string> = {
-      compact: '1.35',
-      normal: '1.6',
-      relaxed: '1.9',
-    };
-    document.documentElement.style.setProperty('--font-size-editor', sizeMap[fontSize]);
-    document.documentElement.style.setProperty('--line-height-editor', spacingMap[lineSpacing]);
+    document.documentElement.style.setProperty('--font-size-editor', `${fontSize}px`);
+    document.documentElement.style.setProperty('--line-height-editor', String(lineSpacing));
   }, [fontSize, lineSpacing]);
 
   const handleRun = useCallback(() => {
@@ -708,10 +699,13 @@ export function App({ pack }: AppProps) {
 
   return (
     <div className="arche-shell">
-      <FlickeringGrid squareSize={4} gridGap={6} color="#6B7280" maxOpacity={0.28} flickerChance={0.1} />
+      <FlickeringGrid squareSize={4} gridGap={6} color="#3f3f46" maxOpacity={0.18} flickerChance={0.1} />
       <header className="arche-header">
         <div className="arche-header-left">
-          <h1 className="arche-wordmark">ShamLang</h1>
+          <h1 className="arche-wordmark">
+            <BrandLogo />
+            <span>ShamIDE</span>
+          </h1>
 
           <nav className="arche-tabs" aria-label="Open files">
             <ul className="arche-tab-list">
@@ -764,7 +758,7 @@ export function App({ pack }: AppProps) {
                       onClick={() => handleCloseTab(tab.id)}
                       aria-label={`Close ${tab.name || 'new file'}`}
                     >
-                      ×
+                      <span className="material-symbols-outlined" aria-hidden="true">close</span>
                     </button>
                   </li>
                 );
@@ -776,7 +770,7 @@ export function App({ pack }: AppProps) {
               onClick={handleAddTab}
               aria-label="New file tab"
             >
-              <img className="ide-icon-img" src="/icons/add.png" alt="" />
+              <span className="material-symbols-outlined" aria-hidden="true">add</span>
             </button>
           </nav>
         </div>
@@ -789,11 +783,7 @@ export function App({ pack }: AppProps) {
             aria-label="Download .py"
             title="Download .py"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
+            <span className="material-symbols-outlined" aria-hidden="true">download</span>
           </button>
           <button
             type="button"
@@ -805,11 +795,7 @@ export function App({ pack }: AppProps) {
             aria-label="Upload .py"
             title="Upload .py"
           >
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="17 8 12 3 7 8" />
-              <line x1="12" y1="3" x2="12" y2="15" />
-            </svg>
+            <span className="material-symbols-outlined" aria-hidden="true">upload</span>
           </button>
           <input
             id="header-upload-input"

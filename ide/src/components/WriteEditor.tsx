@@ -269,10 +269,7 @@ export function WriteEditor({
           title="Undo (Ctrl+Z)"
           aria-label="Undo"
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M9 14 4 9l5-5" />
-            <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />
-          </svg>
+          <span className="material-symbols-outlined" aria-hidden="true">undo</span>
         </button>
         <button
           type="button"
@@ -282,21 +279,18 @@ export function WriteEditor({
           title="Redo (Ctrl+Y)"
           aria-label="Redo"
         >
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="m15 14 5-5-5-5" />
-            <path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" />
-          </svg>
+          <span className="material-symbols-outlined" aria-hidden="true">redo</span>
         </button>
         <button
           type="button"
-          className={`run-icon-btn copy-btn${copied ? ' copied' : ''}`}
+          className={`run-icon-btn copy-btn icon-btn-copy${copied ? ' copied' : ''}`}
           onClick={handleCopy}
           title={copied ? 'Copied!' : 'Copy code'}
           aria-label="Copy code"
         >
           <span className="copy-icon" aria-hidden="true">
-            <img className="ic-copy ide-icon-img" src="/icons/copy.png" alt="" />
-            <img className="ic-check ide-icon-img" src="/icons/done.png" alt="" />
+            <span className="material-symbols-outlined ic-copy">content_copy</span>
+            <span className="material-symbols-outlined ic-check">check</span>
           </span>
         </button>
       </div>

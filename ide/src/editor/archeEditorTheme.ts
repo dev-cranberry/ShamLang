@@ -69,8 +69,10 @@ export const archeBaseTheme = EditorView.theme({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'flex-end',
+    lineHeight: 'calc(var(--font-size-editor) * var(--line-height-editor))',
     color: 'var(--editor-gutter-fg)',
     fontWeight: '700',
+    transition: 'font-size 100ms cubic-bezier(0.2, 0, 0, 1), line-height 100ms cubic-bezier(0.2, 0, 0, 1)',
   },
   '.cm-activeLineGutter': {
     backgroundColor: 'transparent',

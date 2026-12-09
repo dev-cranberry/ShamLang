@@ -1,9 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { EXAMPLE_PROGRAMS, type ExampleProgram } from '../examples';
 import type { EditorFeatureToggles } from './WriteEditor';
 
-export type EditorFontSize = 'sm' | 'md' | 'lg';
-export type EditorLineSpacing = 'compact' | 'normal' | 'relaxed';
+export type EditorFontSize = number;
+export type EditorLineSpacing = number;
 
 interface SettingsMenuProps {
   features: EditorFeatureToggles;
@@ -15,58 +15,37 @@ interface SettingsMenuProps {
   onOpenExample: (example: ExampleProgram) => void;
 }
 
-/**
- * Compact settings popover triggered from the top-right gear icon.
- * Uses native Popover API with CSS Anchor Positioning + fallback.
- */
-interface SegmentedPillProps<T extends string> {
+interface M3SliderProps {
   label: string;
-  options: readonly { value: T; label: string }[];
-  value: T;
-  isOpen: boolean;
-  onChange: (value: T) => void;
+  min: number;
+  max: number;
+  step: number;
+  value: number;
+  onChange: (value: number) => void;
 }
 
-function SegmentedPill<T extends string>({
-  label,
-  options,
-  value,
-  isOpen,
-  onChange,
-}: SegmentedPillProps<T>) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
-  const [pillStyle, setPillStyle] = useState<{ left: number; width: number }>({ left: 0, width: 0 });
-
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    const activeBtn = container.querySelector<HTMLButtonElement>('.settings-segment-btn.is-active');
-    if (!activeBtn) return;
-    setPillStyle({ left: activeBtn.offsetLeft, width: activeBtn.offsetWidth });
-  }, [value, isOpen]);
+function M3Slider({ label, min, max, step, value, onChange }: M3SliderProps) {
+  const clamped = Math.min(max, Math.max(min, value));
+  const percent = max > min ? ((clamped - min) / (max - min)) * 100 : 0;
 
   return (
-    <div ref={containerRef} className="settings-segmented" role="radiogroup" aria-label={label}>
-      <span
-        className="pill"
-        aria-hidden="true"
-        style={{
-          width: `${pillStyle.width}px`,
-          transform: `translate3d(${pillStyle.left}px, 0, 0)`,
-        }}
+    <div
+      className="m3-slider"
+      style={{ '--slider-pct': `${percent}%` } as React.CSSProperties}
+    >
+      <div className="m3-slider-track-left" aria-hidden="true" />
+      <div className="m3-slider-track-right" aria-hidden="true" />
+      <div className="m3-slider-thumb" aria-hidden="true" />
+      <input
+        type="range"
+        className="m3-slider-input"
+        min={min}
+        max={max}
+        step={step}
+        value={clamped}
+        aria-label={label}
+        onChange={(e) => onChange(Number(e.target.value))}
       />
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          type="button"
-          role="radio"
-          aria-checked={value === opt.value}
-          className={`settings-segment-btn${value === opt.value ? ' is-active' : ''}`}
-          onClick={() => onChange(opt.value)}
-        >
-          {opt.label}
-        </button>
-      ))}
     </div>
   );
 }
@@ -84,13 +63,7 @@ export function SettingsMenu({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [openSections, setOpenSections] = useState<Record<'looks' | 'examples', boolean>>({
-    looks: true,
-    examples: false,
-  });
-  const toggleSection = (key: 'looks' | 'examples') => {
-    setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
-  };
+  const [examplesOpen, setExamplesOpen] = useState(false);
 
   useEffect(() => {
     const el = popoverRef.current;
@@ -116,20 +89,7 @@ export function SettingsMenu({
         aria-controls={popoverId}
         aria-label="Editor settings"
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="24"
-          height="24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <circle cx="12" cy="12" r="3.2" />
-          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
-        </svg>
+        <span className="material-symbols-outlined" aria-hidden="true">settings</span>
       </button>
 
       <div
@@ -138,56 +98,44 @@ export function SettingsMenu({
         popover="auto"
         className="settings-popover"
         role="dialog"
-        aria-label="Settings"
+        aria-label="Appearance"
       >
-        <div className={`settings-section acc-item${openSections.looks ? ' open' : ''}`}>
-          <button
-            type="button"
-            className="acc-header"
-            aria-expanded={openSections.looks}
-            onClick={() => toggleSection('looks')}
-          >
-            <span className="settings-section-label">Looks</span>
-            <svg className="chev" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="4 6 8 10 12 6" />
-            </svg>
-          </button>
-          <div className="acc-body">
+        <div className="appearance-header">
+          <span className="material-symbols-outlined appearance-header-icon" aria-hidden="true">
+            visibility
+          </span>
+          <span className="appearance-header-title">Appearance</span>
+        </div>
 
-          <div className="settings-control-group">
-            <span className="settings-sub-label">Font size</span>
-            <SegmentedPill
-              label="Font size"
-              options={[
-                { value: 'sm', label: 'Small' },
-                { value: 'md', label: 'Medium' },
-                { value: 'lg', label: 'Large' },
-              ]}
-              value={fontSize}
-              isOpen={isOpen}
-              onChange={onFontSizeChange}
-            />
-          </div>
+        <div className="settings-control-group">
+          <span className="settings-sub-label">Font size</span>
+          <M3Slider
+            label="Font size"
+            min={12}
+            max={28}
+            step={1}
+            value={fontSize}
+            onChange={onFontSizeChange}
+          />
+        </div>
 
-          <div className="settings-control-group">
-            <span className="settings-sub-label">Line spacing</span>
-            <SegmentedPill
-              label="Line spacing"
-              options={[
-                { value: 'compact', label: 'Compact' },
-                { value: 'normal', label: 'Normal' },
-                { value: 'relaxed', label: 'Relaxed' },
-              ]}
-              value={lineSpacing}
-              isOpen={isOpen}
-              onChange={onLineSpacingChange}
-            />
-          </div>
+        <div className="settings-control-group">
+          <span className="settings-sub-label">Line spacing</span>
+          <M3Slider
+            label="Line spacing"
+            min={1.2}
+            max={2.2}
+            step={0.05}
+            value={lineSpacing}
+            onChange={onLineSpacingChange}
+          />
+        </div>
 
+        <div className="appearance-toggles">
           {[
-            { key: 'lineNumbers' as const, label: 'Line numbers' },
-            { key: 'lineWrapping' as const, label: 'Word wrap' },
-            { key: 'highlightActiveLine' as const, label: 'Active line highlight' },
+            { key: 'lineNumbers' as const, label: 'Line Numbers' },
+            { key: 'lineWrapping' as const, label: 'Word Wrap' },
+            { key: 'highlightActiveLine' as const, label: 'Active Line Highlight' },
           ].map((item) => {
             const isOn = features[item.key];
             return (
@@ -197,47 +145,48 @@ export function SettingsMenu({
                   type="button"
                   role="switch"
                   aria-checked={isOn}
-                  className={`switch${isOn ? ' on' : ''}`}
+                  className={`switch m3-switch${isOn ? ' on' : ''}`}
                   onClick={() => onToggleFeature(item.key)}
                 >
-                  <span className="switch-knob" aria-hidden="true" />
+                  <span className="switch-knob" aria-hidden="true">
+                    {isOn ? (
+                      <span className="material-symbols-outlined switch-check">check</span>
+                    ) : null}
+                  </span>
                 </button>
               </label>
             );
           })}
-          </div>
         </div>
 
         <hr className="settings-divider" />
 
-        <div className={`settings-section acc-item${openSections.examples ? ' open' : ''}`}>
+        <div className={`settings-section acc-item${examplesOpen ? ' open' : ''}`}>
           <button
             type="button"
             className="acc-header"
-            aria-expanded={openSections.examples}
-            onClick={() => toggleSection('examples')}
+            aria-expanded={examplesOpen}
+            onClick={() => setExamplesOpen((prev) => !prev)}
           >
             <span className="settings-section-label">Examples</span>
-            <svg className="chev" aria-hidden="true" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="4 6 8 10 12 6" />
-            </svg>
+            <span className="material-symbols-outlined chev" aria-hidden="true">keyboard_arrow_down</span>
           </button>
           <div className="acc-body">
-          <div className="settings-examples-grid">
-            {EXAMPLE_PROGRAMS.map((example) => (
-              <button
-                key={example.id}
-                type="button"
-                className="settings-example-btn"
-                onClick={() => {
-                  onOpenExample(example);
-                  popoverRef.current?.hidePopover?.();
-                }}
-              >
-                {example.title}
-              </button>
-            ))}
-          </div>
+            <div className="settings-examples-grid">
+              {EXAMPLE_PROGRAMS.map((example) => (
+                <button
+                  key={example.id}
+                  type="button"
+                  className="settings-example-btn"
+                  onClick={() => {
+                    onOpenExample(example);
+                    popoverRef.current?.hidePopover?.();
+                  }}
+                >
+                  {example.title}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       </div>

@@ -511,27 +511,23 @@ export const GraphicsPanel = forwardRef<GraphicsPanelHandle, GraphicsPanelProps>
           <div className="graphics-actions">
             <button
               type="button"
-              className="graphics-icon-btn"
+              className="graphics-icon-btn icon-btn-delete"
               onClick={handleSavePng}
               aria-label="Save as PNG"
               title="Save as PNG"
               tabIndex={isVisible ? 0 : -1}
             >
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
+              <span className="material-symbols-outlined" aria-hidden="true">download</span>
             </button>
             <button
               type="button"
-              className="graphics-icon-btn"
+              className="graphics-icon-btn icon-btn-delete"
               onClick={handleClearClick}
               aria-label="Clear canvas"
               title="Clear canvas"
               tabIndex={isVisible ? 0 : -1}
             >
-              <img className="ide-icon-img" src="/icons/delete.png" alt="" />
+              <span className="material-symbols-outlined" aria-hidden="true">delete</span>
             </button>
           </div>
         </div>
