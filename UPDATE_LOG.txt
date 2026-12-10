@@ -1,0 +1,56 @@
+ShamLang Forgiving Engine - Update Log
+Date: 2026-12-10
+
+================================================================================
+1. BUGS ENCOUNTERED
+================================================================================
+- Bug 1 (Wrong Line Number):
+  A multi-mistake program with a blank line before `if age >= 18` reported
+  "Line 2: Missing colon after if/for/while/def" instead of Line 3.
+  Cause: Regex matching ran across the full program string, and `\s*` matched
+  the preceding newline on blank line 2, shifting the reported line number.
+
+- Bug 2 (Single-Mistake Stop With No Explanation):
+  Programs with multiple mistakes (e.g. missing `)` on line 1, missing `:` on
+  line 3, missing indent on line 6) stopped after 1 repair and failed to run
+  with no explanation.
+  Cause: The runner only evaluated a single failure instead of looping, and
+  rejected single-line fixes when the rest of the program still had errors.
+
+- Bug 3 (False Match Inside String Literal & Missed IndentationError):
+  In a number-guessing program with an unindented `guess = 0` on line 4
+  after `if age >= 18:` on line 3, the engine ignored line 4 and falsely
+  matched "Using &&, ||, or ! instead of and, or, not" on line 9
+  (`print("Too low!")`), deducting 1 mark for `!` inside a string.
+  Cause: Regex detectors ran on raw line text across the whole file instead of
+  masked tokens anchored to the parser's failing line, and matches were not
+  verified by re-parsing.
+
+================================================================================
+2. WHAT WAS FIXED
+================================================================================
+- String & Comment Masking (`ide/src/forgiving/tokenizer.ts`):
+  Added `maskStringsAndComments()` so contents of strings (including f-strings
+  and triple-quoted strings) and `#` comments are invisible to detectors while
+  preserving line numbers.
+
+- Parser-Anchored & Verified Matching (`ide/src/forgiving/engine.ts`):
+  `matchAndVerifyDirectory()` now only checks `targetLine` and `targetLine - 1`,
+  and `isVerifiedFix()` applies each candidate fix to a working copy and
+  re-parses; unverified matches are discarded and never penalized.
+
+- Multi-Mistake Repair Loop (`ide/src/forgiving/engine.ts`, `runner.worker.ts`):
+  Added `ForgivingEngine.evaluateProgram()` (up to 10 repairs on a working
+  copy), reporting each mistake with its original line number, explanation,
+  and penalty, and showing a clear summary message when a program cannot run.
+
+- Ambiguous Missing-Indent & Runtime Errors (`engine.ts`, `runner.worker.ts`):
+  Ambiguous `IndentationError` cases no longer auto-run without confirmation.
+  Added `evaluateRuntimeError()` for runtime errors (`NameError` offers
+  "Did you mean...?" for near-miss names or states when a variable was never
+  defined, with the original line number).
+
+- Test Harness Controls & Regressions (`ide/scripts/test-forgiving-harness.ts`):
+  Added multi-mistake cases, blank-line line-number controls, string/comment
+  controls (`!`, `&&`, `||`, `:`, brackets, quotes, keywords), and the
+  line-4 missing-indent regression test.

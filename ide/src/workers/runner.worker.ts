@@ -5,6 +5,8 @@ import type {
   RunnerWorkerResponse,
   StepSnapshot,
 } from './protocol';
+import { ForgivingEngine } from '../forgiving/engine';
+import type { ParseCheckResult, PythonParseError, StrictnessLevel } from '../forgiving/types';
 import { TURTLE_PYTHON_SOURCE } from './turtleModule';
 
 const PYODIDE_VERSION = '314.0.8';
@@ -44,6 +46,64 @@ let debugCtrl: Int32Array | null = null;
 let interruptView: Uint8Array | null = null;
 let activeRunId = 0;
 let runStepCode: ((code: string, ns: PyodideDict) => void) | null = null;
+let forgivingEngine: ForgivingEngine | null = null;
+
+function getForgivingEngine(): ForgivingEngine {
+  if (!forgivingEngine) {
+    forgivingEngine = new ForgivingEngine();
+  }
+  return forgivingEngine;
+}
+
+function parsePythonErrorFromTraceback(rawMessage: string): PythonParseError {
+  const lines = rawMessage
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter((l) => l.length > 0);
+  const lastLine = lines[lines.length - 1] ?? 'SyntaxError: invalid syntax';
+  const colonIdx = lastLine.indexOf(':');
+  const errorType = colonIdx !== -1 ? lastLine.slice(0, colonIdx).trim() : 'SyntaxError';
+  const message = colonIdx !== -1 ? lastLine.slice(colonIdx + 1).trim() : lastLine;
+
+  let line: number | null = null;
+  const lineRegex = /File "<(?:exec|user)>", line (\d+)/g;
+  let match: RegExpExecArray | null;
+  while ((match = lineRegex.exec(rawMessage)) !== null) {
+    line = Number(match[1]);
+  }
+
+  return { line, errorType, message, rawTraceback: rawMessage };
+}
+
+function parsePythonWithPyodide(source: string): ParseCheckResult {
+  if (!pyodide) {
+    return {
+      ok: false,
+      error: { line: 1, errorType: 'RuntimeError', message: 'Python runtime not ready', rawTraceback: '' },
+    };
+  }
+  const dictCtor = pyodide.globals.get('dict');
+  const ns = dictCtor();
+  try {
+    ns.set('__arche_src__', source);
+    pyodide.runPython("compile(__arche_src__, '<user>', 'exec')", { globals: ns });
+    return { ok: true };
+  } catch (err) {
+    const raw = err instanceof Error ? err.message : String(err);
+    return { ok: false, error: parsePythonErrorFromTraceback(raw) };
+  } finally {
+    try {
+      ns.destroy();
+    } catch {
+      // Ignore cleanup errors.
+    }
+    try {
+      (dictCtor as unknown as { destroy?: () => void }).destroy?.();
+    } catch {
+      // Ignore cleanup errors.
+    }
+  }
+}
 
 function post(msg: RunnerWorkerResponse): void {
   self.postMessage(msg);
@@ -366,7 +426,12 @@ _arche_run_step
   }
 }
 
-function executePython(runId: number, code: string, stepMode = false): void {
+function executePython(
+  runId: number,
+  code: string,
+  stepMode = false,
+  strictnessLevel: StrictnessLevel = 'standard'
+): void {
   if (!pyodide) {
     post({
       type: 'ERROR',
@@ -380,6 +445,29 @@ function executePython(runId: number, code: string, stepMode = false): void {
   if (interruptView) {
     interruptView[0] = 0;
   }
+
+  let codeToExecute = code;
+  const evaluation = getForgivingEngine().evaluateProgram(
+    code,
+    parsePythonWithPyodide,
+    strictnessLevel
+  );
+  for (const outcome of evaluation.outcomes) {
+    post({ type: 'FORGIVING_OUTCOME', runId, outcome });
+  }
+  if (!evaluation.shouldRun || !evaluation.finalCode) {
+    if (evaluation.summaryMessage) {
+      post({
+        type: 'OUTPUT',
+        runId,
+        text: `${evaluation.summaryMessage}\n`,
+        stream: 'stderr',
+      });
+    }
+    post({ type: 'COMPLETED', runId });
+    return;
+  }
+  codeToExecute = evaluation.finalCode;
 
   const stdoutDecoder = new TextDecoder();
   const stderrDecoder = new TextDecoder();
@@ -415,9 +503,9 @@ function executePython(runId: number, code: string, stepMode = false): void {
     bindRunInput?.(jsArcheInput, ns);
 
     if (stepMode && runStepCode) {
-      runStepCode(code, ns);
+      runStepCode(codeToExecute, ns);
     } else {
-      pyodide.runPython(code, { globals: ns });
+      pyodide.runPython(codeToExecute, { globals: ns });
     }
 
     flushTurtleRuntime?.();
@@ -438,6 +526,12 @@ function executePython(runId: number, code: string, stepMode = false): void {
         post({ type: 'STOPPED', runId });
       } else {
         const raw = err instanceof Error ? err.message : String(err);
+        const parsedRuntimeErr = parsePythonErrorFromTraceback(raw);
+        const runtimeOutcome = getForgivingEngine().evaluateRuntimeError(
+          codeToExecute,
+          parsedRuntimeErr
+        );
+        post({ type: 'FORGIVING_OUTCOME', runId, outcome: runtimeOutcome });
         post({
           type: 'OUTPUT',
           runId,
@@ -483,7 +577,7 @@ self.onmessage = (event: MessageEvent<RunnerWorkerRequest>) => {
     }
 
     if (msg.type === 'RUN') {
-      executePython(msg.runId, msg.code, Boolean(msg.stepMode));
+      executePython(msg.runId, msg.code, Boolean(msg.stepMode), msg.strictnessLevel ?? 'standard');
     }
   } catch (err) {
     post({

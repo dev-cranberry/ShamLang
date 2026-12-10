@@ -1,5 +1,6 @@
 import { python } from '@codemirror/lang-python';
 import type { Extension } from '@codemirror/state';
+import type { ForgivingOutcome, StrictnessLevel } from '../forgiving/types';
 import type {
   AnalysisDeviation,
   AnalysisWorkerResponse,
@@ -53,6 +54,8 @@ export class PythonPack implements LanguagePack {
   private graphicsListeners = new Set<(commands: GraphicsCommand[]) => void>();
   private stepListeners = new Set<(snapshot: StepSnapshot) => void>();
   private statusListeners = new Set<(status: RunStatus) => void>();
+  private forgivingListeners = new Set<(outcome: ForgivingOutcome) => void>();
+  private strictnessLevel: StrictnessLevel = 'standard';
 
   private analysisWorker: Worker | null = null;
   private analysisSeq = 0;
@@ -137,6 +140,17 @@ export class PythonPack implements LanguagePack {
     this.stepListeners.add(listener);
     return () => {
       this.stepListeners.delete(listener);
+    };
+  }
+
+  setStrictnessLevel(level: StrictnessLevel): void {
+    this.strictnessLevel = level;
+  }
+
+  onForgivingOutcome(listener: (outcome: ForgivingOutcome) => void): Unsubscribe {
+    this.forgivingListeners.add(listener);
+    return () => {
+      this.forgivingListeners.delete(listener);
     };
   }
 
@@ -405,6 +419,30 @@ export class PythonPack implements LanguagePack {
       return;
     }
 
+    if (msg.type === 'FORGIVING_OUTCOME') {
+      for (const listener of this.forgivingListeners) {
+        listener(msg.outcome);
+      }
+      if (this.forgivingListeners.size === 0) {
+        const o = msg.outcome;
+        if (o.kind === 'directory_match') {
+          if (o.decision === 'warn' && o.message) {
+            this.emitOutput({ text: `Line ${o.line}: ${o.message}\n`, stream: 'system' });
+          } else if (o.decision === 'refuse' && o.message) {
+            this.emitOutput({ text: `Line ${o.line}: ${o.message}\n`, stream: 'stderr' });
+          }
+        } else if (o.kind === 'generic_repair') {
+          this.emitOutput({
+            text: `Line ${o.line}: ${o.promptTitle} (${o.diff.after})\n`,
+            stream: 'system',
+          });
+        } else if (o.kind === 'unresolved') {
+          this.emitOutput({ text: `${o.message}\n`, stream: 'stderr' });
+        }
+      }
+      return;
+    }
+
     if (msg.type === 'STOPPED') {
       const reason = this.stopReason;
       this.finishExecution();
@@ -479,6 +517,7 @@ export class PythonPack implements LanguagePack {
       runId,
       code: codeToRun,
       stepMode,
+      strictnessLevel: this.strictnessLevel,
     });
   }
 

@@ -1,5 +1,7 @@
 /** Typed message contracts for the Analysis and Runner Web Workers. */
 
+import type { ForgivingOutcome, StrictnessLevel } from '../forgiving/types';
+
 export interface AnalysisDeviation {
   id: string;
   /** 1-based line number in the document */
@@ -69,7 +71,7 @@ export type RunnerWorkerRequest =
       interruptBuffer: SharedArrayBuffer;
       sharedDebugBuffer?: SharedArrayBuffer;
     }
-  | { type: 'RUN'; runId: number; code: string; stepMode?: boolean };
+  | { type: 'RUN'; runId: number; code: string; stepMode?: boolean; strictnessLevel?: StrictnessLevel };
 
 export type TurtleShape = 'classic' | 'arrow' | 'turtle' | 'circle' | 'square' | 'triangle' | 'blank';
 
@@ -164,6 +166,7 @@ export type RunnerWorkerResponse =
   | { type: 'GRAPHICS'; runId: number; commands: GraphicsCommand[] }
   | { type: 'STEP_PAUSED'; runId: number; snapshot: StepSnapshot }
   | { type: 'INPUT_REQUEST'; runId: number; promptText: string }
+  | { type: 'FORGIVING_OUTCOME'; runId: number; outcome: ForgivingOutcome }
   | { type: 'COMPLETED'; runId: number }
   | { type: 'STOPPED'; runId: number }
   | { type: 'ERROR'; runId: number; message: string };

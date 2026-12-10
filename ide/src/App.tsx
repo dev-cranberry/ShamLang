@@ -14,6 +14,16 @@ import { WriteEditor, type EditorFeatureToggles } from './components/WriteEditor
 import type { LanguagePack, OutputChunk, RunStatus } from './language/LanguagePack';
 import { formatPythonError } from './language/errorFormatter';
 import type { ExampleProgram } from './examples';
+import {
+  computeRunScore,
+  downloadMissLogJson,
+  logMiss,
+  replaceLineInCode,
+  resolveStrictnessLevel,
+  type ForgivingOutcome,
+  type LineDiff,
+  type StrictnessLevel,
+} from './forgiving';
 import type {
   AnalysisDeviation,
   CallFrameSnapshot,
@@ -140,6 +150,17 @@ export function App({ pack }: AppProps) {
   });
   const [fontSize, setFontSize] = useState<EditorFontSize>(18);
   const [lineSpacing, setLineSpacing] = useState<EditorLineSpacing>(1.6);
+  const [strictnessSlider, setStrictnessSlider] = useState<number>(1);
+  // Hook for future teacher-level override; null uses the student's slider.
+  const teacherStrictnessOverride: StrictnessLevel | null = null;
+  const effectiveStrictness = useMemo(
+    () =>
+      resolveStrictnessLevel({
+        sliderValue: strictnessSlider,
+        teacherOverride: teacherStrictnessOverride,
+      }),
+    [strictnessSlider, teacherStrictnessOverride],
+  );
 
   const [deviations, setDeviations] = useState<AnalysisDeviation[]>([]);
   const [selectedDeviationId, setSelectedDeviationId] = useState<string | null>(null);
@@ -147,6 +168,8 @@ export function App({ pack }: AppProps) {
 
   const [status, setStatus] = useState<RunStatus>('idle');
   const [outputChunks, setOutputChunks] = useState<OutputChunk[]>([]);
+  const [forgivingOutcomes, setForgivingOutcomes] = useState<ForgivingOutcome[]>([]);
+  const [hasCompletedRun, setHasCompletedRun] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [errorLine, setErrorLine] = useState<number | null>(null);
   const [hasGraphics, setHasGraphics] = useState(false);
@@ -167,6 +190,8 @@ export function App({ pack }: AppProps) {
     () => tabs.find((tab) => tab.id === activeTabId) ?? tabs[0],
     [tabs, activeTabId],
   );
+  const activeCodeRef = useRef(activeTab.code);
+  activeCodeRef.current = activeTab.code;
 
   const activeDeviation = useMemo(
     () => deviations.find((d) => d.id === selectedDeviationId) ?? deviations[0] ?? null,
@@ -205,6 +230,10 @@ export function App({ pack }: AppProps) {
     };
   }, [theme]);
 
+  useEffect(() => {
+    pack.setStrictnessLevel?.(effectiveStrictness);
+  }, [pack, effectiveStrictness]);
+
   // Subscribe to LanguagePack output, status, and mid-run input events.
   useEffect(() => {
     const offOutput = pack.onOutput((chunk) => {
@@ -213,6 +242,40 @@ export function App({ pack }: AppProps) {
         const parsed = formatPythonError(chunk.text);
         if (parsed.line !== null) {
           setErrorLine(parsed.line);
+        }
+      }
+    });
+
+    const offForgiving = pack.onForgivingOutcome?.((outcome) => {
+      setForgivingOutcomes((prev) => [...prev, outcome]);
+      if (outcome.kind === 'generic_repair') {
+        logMiss({
+          errorType: 'SyntaxError',
+          lineText: outcome.diff.before,
+          reachedStage: 'generic_repair',
+        });
+      } else if (outcome.kind === 'unresolved') {
+        const colonIdx = outcome.errorSignature.indexOf(':');
+        const errorType =
+          colonIdx !== -1 ? outcome.errorSignature.slice(0, colonIdx).trim() : 'SyntaxError';
+        const lines = activeCodeRef.current.split('\n');
+        const lineText =
+          outcome.line && outcome.line >= 1 && outcome.line <= lines.length
+            ? lines[outcome.line - 1]
+            : '';
+        logMiss({
+          errorType,
+          lineText,
+          reachedStage: 'final_message',
+        });
+      }
+      if (
+        (outcome.kind === 'directory_match' && outcome.decision === 'refuse') ||
+        outcome.kind === 'generic_repair' ||
+        outcome.kind === 'unresolved'
+      ) {
+        if (outcome.line !== null) {
+          setErrorLine(outcome.line);
         }
       }
     });
@@ -265,6 +328,7 @@ export function App({ pack }: AppProps) {
 
     return () => {
       offOutput();
+      offForgiving?.();
       offStatus();
       offInput();
       offGraphics?.();
@@ -375,6 +439,8 @@ export function App({ pack }: AppProps) {
     // Enter running state immediately (< 100 ms requirement) before async work begins.
     setPendingPrompt(null);
     setOutputChunks([]);
+    setForgivingOutcomes([]);
+    setHasCompletedRun(true);
     setErrorLine(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
@@ -391,6 +457,8 @@ export function App({ pack }: AppProps) {
     if (!pack.startStep) return;
     setPendingPrompt(null);
     setOutputChunks([]);
+    setForgivingOutcomes([]);
+    setHasCompletedRun(false);
     setErrorLine(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
@@ -435,8 +503,41 @@ export function App({ pack }: AppProps) {
 
   const handleClearOutput = useCallback(() => {
     setOutputChunks([]);
+    setForgivingOutcomes([]);
+    setHasCompletedRun(false);
     setErrorLine(null);
   }, []);
+
+  const handleApplyDiff = useCallback(
+    (diff: LineDiff, runAfterApply: boolean) => {
+      const updatedCode = replaceLineInCode(activeTab.code, diff.line, diff.after);
+      setErrorLine(null);
+      setForgivingOutcomes([]);
+      setHasCompletedRun(runAfterApply);
+      setTabs((prev) =>
+        prev.map((tab) => (tab.id === activeTab.id ? { ...tab, code: updatedCode } : tab)),
+      );
+      if (runAfterApply) {
+        setPendingPrompt(null);
+        setOutputChunks([]);
+        setHasGraphics(false);
+        setIsGraphicsPlaying(false);
+        setIsStepMode(false);
+        setStepLine(null);
+        setCallStack([]);
+        setIsStepPlaying(false);
+        graphicsRef.current?.reset();
+        setStatus('running');
+        void pack.run(updatedCode);
+      }
+    },
+    [activeTab.id, activeTab.code, pack],
+  );
+
+  const scoreSummary = useMemo(
+    () => (hasCompletedRun ? computeRunScore(forgivingOutcomes) : null),
+    [hasCompletedRun, forgivingOutcomes],
+  );
 
   const handleStop = useCallback(() => {
     if (pendingPrompt !== null) {
@@ -838,6 +939,9 @@ export function App({ pack }: AppProps) {
             onFontSizeChange={setFontSize}
             lineSpacing={lineSpacing}
             onLineSpacingChange={setLineSpacing}
+            strictness={strictnessSlider}
+            onStrictnessChange={setStrictnessSlider}
+            onExportMissLog={() => downloadMissLogJson()}
           />
         </div>
       </header>
@@ -895,6 +999,9 @@ export function App({ pack }: AppProps) {
           outputChunks={outputChunks}
           status={effectiveStatus}
           pendingPrompt={pendingPrompt}
+          forgivingOutcomes={forgivingOutcomes}
+          scoreSummary={scoreSummary}
+          onApplyDiff={handleApplyDiff}
           hasGraphics={hasGraphics}
           graphicsRef={graphicsRef}
           onGraphicsPlaybackChange={setIsGraphicsPlaying}

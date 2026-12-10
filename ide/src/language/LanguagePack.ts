@@ -1,4 +1,5 @@
 import type { Extension } from '@codemirror/state';
+import type { ForgivingOutcome, StrictnessLevel } from '../forgiving/types';
 import type { AnalysisDeviation, GraphicsCommand, StepSnapshot } from '../workers/protocol';
 
 export type RunStatus = 'idle' | 'running' | 'waiting_input';
@@ -66,6 +67,12 @@ export interface LanguagePack {
 
   /** Subscribes to step-mode pause snapshots. */
   onStepPaused?(listener: (snapshot: StepSnapshot) => void): Unsubscribe;
+
+  /** Sets the internal strictness level ('gentle' | 'standard' | 'strict'). */
+  setStrictnessLevel?(level: StrictnessLevel): void;
+
+  /** Subscribes to forgiving engine outcomes emitted during execution. */
+  onForgivingOutcome?(listener: (outcome: ForgivingOutcome) => void): Unsubscribe;
 
   /** Releases any underlying workers or timers. */
   dispose?(): void;

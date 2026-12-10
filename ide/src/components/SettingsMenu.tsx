@@ -12,6 +12,9 @@ interface SettingsMenuProps {
   onFontSizeChange: (size: EditorFontSize) => void;
   lineSpacing: EditorLineSpacing;
   onLineSpacingChange: (spacing: EditorLineSpacing) => void;
+  strictness: number;
+  onStrictnessChange: (value: number) => void;
+  onExportMissLog?: () => void;
 }
 
 interface M3SliderProps {
@@ -56,6 +59,9 @@ export function SettingsMenu({
   onFontSizeChange,
   lineSpacing,
   onLineSpacingChange,
+  strictness,
+  onStrictnessChange,
+  onExportMissLog,
 }: SettingsMenuProps) {
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -128,6 +134,18 @@ export function SettingsMenu({
           />
         </div>
 
+        <div className="settings-control-group">
+          <span className="settings-sub-label">Strictness</span>
+          <M3Slider
+            label="Strictness"
+            min={0}
+            max={2}
+            step={1}
+            value={strictness}
+            onChange={onStrictnessChange}
+          />
+        </div>
+
         <div className="appearance-toggles">
           {[
             { key: 'lineNumbers' as const, label: 'Line Numbers' },
@@ -155,6 +173,17 @@ export function SettingsMenu({
             );
           })}
         </div>
+        {onExportMissLog ? (
+          <div className="settings-control-group">
+            <button
+              type="button"
+              className="settings-example-btn"
+              onClick={onExportMissLog}
+            >
+              Export Miss Log (JSON)
+            </button>
+          </div>
+        ) : null}
       </div>
     </div>
   );
