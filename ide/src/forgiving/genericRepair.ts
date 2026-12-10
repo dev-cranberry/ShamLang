@@ -135,10 +135,12 @@ function generateCandidates(failingLine: string): RepairCandidate[] {
   }
 
   // 6. Replace near-miss word with keyword/builtin at edit distance 1 or 2
+  // Never flag valid keywords, core built-ins, or defined names.
+  const builtinSet = new Set<string>(PYTHON_CORE_BUILTINS);
   identRegex.lastIndex = 0;
   while ((match = identRegex.exec(codePart)) !== null) {
     const word = match[0];
-    if (PYTHON_KEYWORDS.has(word)) continue;
+    if (PYTHON_KEYWORDS.has(word) || builtinSet.has(word)) continue;
     const start = match.index;
     const end = start + word.length;
     for (const target of ALL_KEYWORDS_AND_BUILTINS) {

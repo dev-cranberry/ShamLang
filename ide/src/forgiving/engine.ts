@@ -3,6 +3,8 @@ import { buildDirectoryFix } from './directoryFixer';
 import { loadErrorDirectory } from './directoryLoader';
 import { attemptGenericRepair } from './genericRepair';
 import { resolveStrictnessLevel } from './strictness';
+import { checkStaticUndefinedNames } from './staticNameCheck';
+import { detectSuspiciousPatterns } from './suspiciousRules';
 import {
   PYTHON_CORE_BUILTINS,
   PYTHON_KEYWORDS,
@@ -86,9 +88,32 @@ export class ForgivingEngine {
     for (let step = 0; step < MAX_REPAIRS; step++) {
       const check = parseCheck(workingCode);
       if (check.ok) {
+        const level: StrictnessLevel =
+          typeof strictness === 'string'
+            ? strictness
+            : resolveStrictnessLevel(strictness);
+        const builtinRec = this.records.find((r) => r.id === 'PY-SPELLING-002');
+        const staticNames = checkStaticUndefinedNames(
+          workingCode,
+          parseCheck,
+          level,
+          builtinRec
+        );
+        const suspicious = detectSuspiciousPatterns(staticNames.workingCode);
+        const allOutcomes = [...outcomes, ...staticNames.outcomes, ...suspicious];
+        if (staticNames.hasBlockingUndefined) {
+          return {
+            outcomes: allOutcomes,
+            finalCode: null,
+            shouldRun: false,
+            stoppedReason: 'unresolved',
+            summaryMessage:
+              "The program didn't run because one or more names are not defined.",
+          };
+        }
         return {
-          outcomes,
-          finalCode: workingCode,
+          outcomes: allOutcomes,
+          finalCode: staticNames.workingCode,
           shouldRun: true,
           stoppedReason: 'parsed',
           summaryMessage: null,
@@ -177,6 +202,14 @@ export class ForgivingEngine {
     const generic = attemptGenericRepair(code, targetLine, parseCheck);
     if (generic) {
       return generic;
+    }
+
+    // Backward search for unclosed brackets/quotes/triple quotes reported later in the file
+    for (let backLine = targetLine - 1; backLine >= 1; backLine--) {
+      const backRepair = attemptGenericRepair(code, backLine, parseCheck, true);
+      if (backRepair) {
+        return backRepair;
+      }
     }
 
     // Still nothing -> plain-language message + AI explain stub
@@ -317,7 +350,7 @@ export class ForgivingEngine {
         tokenMatch
       );
 
-      // Ambiguous missing-indent: don't guess/auto-run; show the problem and options.
+      // Ambiguous missing-indent: don't guess/auto-run; no verified edit -> penalty 0.
       if (
         error.errorType === 'IndentationError' ||
         record.category === 'indentation'
@@ -325,6 +358,7 @@ export class ForgivingEngine {
         return {
           ...outcome,
           decision: 'refuse',
+          penalty: 0,
           shouldRun: false,
           message:
             outcome.message ??
@@ -334,7 +368,11 @@ export class ForgivingEngine {
       }
 
       if (outcome.decision === 'refuse') {
-        return outcome;
+        return {
+          ...outcome,
+          penalty: 0,
+          shouldRun: false,
+        };
       }
 
       if (this.isVerifiedFix(outcome.correctedCode, line, error, parseCheck)) {

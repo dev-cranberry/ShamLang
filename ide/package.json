@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "convert:errors": "node scripts/convert-error-directory.mjs",
-    "test:forgiving": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/test-forgiving-harness.ts'],bundle:true,platform:'node',format:'esm',outfile:'node_modules/.cache/test-forgiving-harness.mjs'})).then(() => import('./node_modules/.cache/test-forgiving-harness.mjs'))\""
+    "test:forgiving": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/test-forgiving-harness.ts'],bundle:true,platform:'node',format:'esm',outfile:'node_modules/.cache/test-forgiving-harness.mjs'})).then(() => import('./node_modules/.cache/test-forgiving-harness.mjs'))\"",
+    "test:corpus": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/corpus-mutation-test.ts'],bundle:true,platform:'node',format:'esm',outfile:'node_modules/.cache/corpus-mutation-test.mjs'})).then(() => import('./node_modules/.cache/corpus-mutation-test.mjs'))\""
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",

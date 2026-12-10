@@ -21,6 +21,13 @@ export function computeRunScore(outcomes: readonly ForgivingOutcome[]): RunScore
 
   for (const outcome of outcomes) {
     if (outcome.kind === 'directory_match') {
+      // Invariant: no deduction without a verified applied edit (or suspicious-pattern warn).
+      const hasAppliedEdit =
+        (outcome.shouldRun && outcome.correctedCode !== null) ||
+        outcome.record.id.startsWith('PY-SUSP-');
+      if (!hasAppliedEdit) {
+        continue;
+      }
       const points = Math.max(0, outcome.penalty);
       score = Math.max(0, score - points);
       if (points > 0) {
