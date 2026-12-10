@@ -64,13 +64,37 @@ export function RunPanel({
   const [inputValue, setInputValue] = useState('');
   const [copied, setCopied] = useState(false);
   const [cleared, setCleared] = useState(false);
+  const [clickedBtn, setClickedBtn] = useState<'run' | 'steps' | 'stop' | null>(null);
   const [keyboardInset, setKeyboardInset] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const outputBodyRef = useRef<HTMLDivElement | null>(null);
+  const clickTimerRef = useRef<number | null>(null);
   const inputId = useId();
 
   const isWaitingForInput = pendingPrompt !== null;
   const isRunning = status === 'running' || status === 'waiting_input';
+  const isRunActive = clickedBtn === 'run' || (isRunning && !isStepMode);
+  const isStepsActive = clickedBtn === 'steps' || isStepMode;
+  const isStopActive = clickedBtn === 'stop';
+
+  useEffect(() => {
+    return () => {
+      if (clickTimerRef.current !== null) {
+        window.clearTimeout(clickTimerRef.current);
+      }
+    };
+  }, []);
+
+  const flashButton = (btn: 'run' | 'steps' | 'stop') => {
+    if (clickTimerRef.current !== null) {
+      window.clearTimeout(clickTimerRef.current);
+    }
+    setClickedBtn(btn);
+    clickTimerRef.current = window.setTimeout(() => {
+      setClickedBtn(null);
+      clickTimerRef.current = null;
+    }, 500);
+  };
 
   const statusLabel = isStepMode
     ? stepLine !== null
@@ -214,53 +238,6 @@ export function RunPanel({
               <span className="material-symbols-outlined ic-check">check</span>
             </span>
           </button>
-
-          {isStepMode ? (
-            <button
-              type="button"
-              className="action-btn action-btn-secondary"
-              onClick={onToggleStepPlay}
-              aria-pressed={isStepPlaying}
-              aria-label={isStepPlaying ? 'Pause auto-step' : 'Auto-step'}
-            >
-              <span>{isStepPlaying ? 'Pause' : 'Auto'}</span>
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            className={`action-btn ${isStepMode ? 'action-btn-secondary' : 'action-btn-primary'}`}
-            onClick={isStepMode ? onStepContinue : onRun}
-            aria-label={isStepMode ? 'Finish' : isRunning ? 'Restart run' : 'Run code'}
-          >
-            <span className="material-symbols-outlined action-icon action-icon-fill" aria-hidden="true">
-              play_arrow
-            </span>
-            <span>{isStepMode ? 'Finish' : 'Run'}</span>
-          </button>
-
-          {supportsStep ? (
-            <button
-              type="button"
-              className={`action-btn ${isStepMode ? 'action-btn-primary' : 'action-btn-secondary'}`}
-              onClick={isStepMode ? onStepNext : onStartStep}
-              aria-label={isStepMode ? 'Next step' : 'Step through code'}
-            >
-              <span>{isStepMode ? 'Next' : 'Show steps'}</span>
-            </button>
-          ) : null}
-
-          <button
-            type="button"
-            className={`action-btn action-btn-secondary action-btn-stop${!isRunning && !isStepMode ? ' is-idle' : ''}`}
-            onClick={onStop}
-            aria-label="Stop execution"
-          >
-            <span className="material-symbols-outlined action-icon action-icon-fill" aria-hidden="true">
-              stop
-            </span>
-            <span>Stop</span>
-          </button>
         </div>
       </div>
 
@@ -325,6 +302,66 @@ export function RunPanel({
         >
           Press Enter to send input
         </div>
+      </div>
+
+      <div className="run-footer">
+        {isStepMode ? (
+          <button
+            type="button"
+            className="action-btn action-btn-secondary"
+            onClick={onToggleStepPlay}
+            aria-pressed={isStepPlaying}
+            aria-label={isStepPlaying ? 'Pause auto-step' : 'Auto-step'}
+          >
+            <span>{isStepPlaying ? 'Pause' : 'Auto'}</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          className={`action-btn action-btn-run${isRunActive ? ' is-active' : ''}`}
+          onClick={() => {
+            flashButton('run');
+            if (isStepMode) {
+              onStepContinue();
+            } else {
+              onRun();
+            }
+          }}
+          aria-label={isStepMode ? 'Finish' : isRunning ? 'Restart run' : 'Run code'}
+        >
+          <span>{isStepMode ? 'Finish' : 'Run'}</span>
+        </button>
+
+        {supportsStep ? (
+          <button
+            type="button"
+            className={`action-btn action-btn-steps${isStepsActive ? ' is-active' : ''}`}
+            onClick={() => {
+              flashButton('steps');
+              if (isStepMode) {
+                onStepNext();
+              } else {
+                onStartStep();
+              }
+            }}
+            aria-label={isStepMode ? 'Next step' : 'Step through code'}
+          >
+            <span>{isStepMode ? 'Next' : 'Show Steps'}</span>
+          </button>
+        ) : null}
+
+        <button
+          type="button"
+          className={`action-btn action-btn-stop${isStopActive ? ' is-active' : ''}`}
+          onClick={() => {
+            flashButton('stop');
+            onStop();
+          }}
+          aria-label="Stop execution"
+        >
+          <span>Stop</span>
+        </button>
       </div>
     </section>
   );

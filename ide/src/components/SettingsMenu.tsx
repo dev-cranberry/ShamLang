@@ -12,7 +12,6 @@ interface SettingsMenuProps {
   onFontSizeChange: (size: EditorFontSize) => void;
   lineSpacing: EditorLineSpacing;
   onLineSpacingChange: (spacing: EditorLineSpacing) => void;
-  onOpenExample: (example: ExampleProgram) => void;
 }
 
 interface M3SliderProps {
@@ -57,13 +56,11 @@ export function SettingsMenu({
   onFontSizeChange,
   lineSpacing,
   onLineSpacingChange,
-  onOpenExample,
 }: SettingsMenuProps) {
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [examplesOpen, setExamplesOpen] = useState(false);
 
   useEffect(() => {
     const el = popoverRef.current;
@@ -158,36 +155,70 @@ export function SettingsMenu({
             );
           })}
         </div>
+      </div>
+    </div>
+  );
+}
 
-        <hr className="settings-divider" />
+export function ExamplesMenu({
+  onOpenExample,
+}: {
+  onOpenExample: (example: ExampleProgram) => void;
+}) {
+  const [isOpen, setIsOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const popoverId = useId();
 
-        <div className={`settings-section acc-item${examplesOpen ? ' open' : ''}`}>
-          <button
-            type="button"
-            className="acc-header"
-            aria-expanded={examplesOpen}
-            onClick={() => setExamplesOpen((prev) => !prev)}
-          >
-            <span className="settings-section-label">Examples</span>
-            <span className="material-symbols-outlined chev" aria-hidden="true">keyboard_arrow_down</span>
-          </button>
-          <div className="acc-body">
-            <div className="settings-examples-grid">
-              {EXAMPLE_PROGRAMS.map((example) => (
-                <button
-                  key={example.id}
-                  type="button"
-                  className="settings-example-btn"
-                  onClick={() => {
-                    onOpenExample(example);
-                    popoverRef.current?.hidePopover?.();
-                  }}
-                >
-                  {example.title}
-                </button>
-              ))}
-            </div>
-          </div>
+  useEffect(() => {
+    const el = popoverRef.current;
+    if (!el) return;
+    const handleToggle = (e: Event) => {
+      const toggleEvent = e as ToggleEvent;
+      setIsOpen(toggleEvent.newState === 'open');
+    };
+    el.addEventListener('toggle', handleToggle);
+    return () => el.removeEventListener('toggle', handleToggle);
+  }, []);
+
+  return (
+    <div className="settings-anchor-wrap examples-anchor-wrap">
+      <button
+        type="button"
+        className="examples-trigger-btn"
+        popoverTarget={popoverId}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
+        aria-label="Examples"
+        title="Examples"
+      >
+        <span>Examples</span>
+        <span className="material-symbols-outlined examples-chev" aria-hidden="true">
+          keyboard_arrow_down
+        </span>
+      </button>
+
+      <div
+        id={popoverId}
+        ref={popoverRef}
+        popover="auto"
+        className="settings-popover examples-popover"
+        role="dialog"
+        aria-label="Examples"
+      >
+        <div className="settings-examples-grid">
+          {EXAMPLE_PROGRAMS.map((example) => (
+            <button
+              key={example.id}
+              type="button"
+              className="settings-example-btn"
+              onClick={() => {
+                onOpenExample(example);
+                popoverRef.current?.hidePopover?.();
+              }}
+            >
+              {example.title}
+            </button>
+          ))}
         </div>
       </div>
     </div>

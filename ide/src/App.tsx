@@ -4,6 +4,7 @@ import type { GraphicsPanelHandle } from './components/GraphicsPanel';
 import { FlickeringGrid } from './components/FlickeringGrid';
 import { RunPanel } from './components/RunPanel';
 import {
+  ExamplesMenu,
   SettingsMenu,
   type EditorFontSize,
   type EditorLineSpacing,
@@ -598,6 +599,20 @@ export function App({ pack }: AppProps) {
     [activeTabId, pack.defaultFileName],
   );
 
+  const [animatingHeaderBtn, setAnimatingHeaderBtn] = useState<'download' | 'upload' | null>(null);
+  const headerAnimTimerRef = useRef<number | null>(null);
+
+  const triggerHeaderBtnAnim = useCallback((btn: 'download' | 'upload') => {
+    if (headerAnimTimerRef.current !== null) {
+      window.clearTimeout(headerAnimTimerRef.current);
+    }
+    setAnimatingHeaderBtn(btn);
+    headerAnimTimerRef.current = window.setTimeout(() => {
+      setAnimatingHeaderBtn(null);
+      headerAnimTimerRef.current = null;
+    }, 450);
+  }, []);
+
   const handleDownloadFile = useCallback(() => {
     const fileName =
       defaultExtension && !activeTab.name.includes('.')
@@ -704,7 +719,6 @@ export function App({ pack }: AppProps) {
         <div className="arche-header-left">
           <h1 className="arche-wordmark">
             <BrandLogo />
-            <span>ShamIDE</span>
           </h1>
 
           <nav className="arche-tabs" aria-label="Open files">
@@ -776,10 +790,14 @@ export function App({ pack }: AppProps) {
         </div>
 
         <div className="arche-header-right">
+          <ExamplesMenu onOpenExample={handleOpenExample} />
           <button
             type="button"
-            className="settings-trigger-btn"
-            onClick={handleDownloadFile}
+            className={`settings-trigger-btn header-btn-download${animatingHeaderBtn === 'download' ? ' is-animating' : ''}`}
+            onClick={() => {
+              triggerHeaderBtnAnim('download');
+              handleDownloadFile();
+            }}
             aria-label="Download .py"
             title="Download .py"
           >
@@ -787,8 +805,9 @@ export function App({ pack }: AppProps) {
           </button>
           <button
             type="button"
-            className="settings-trigger-btn"
+            className={`settings-trigger-btn header-btn-upload${animatingHeaderBtn === 'upload' ? ' is-animating' : ''}`}
             onClick={() => {
+              triggerHeaderBtnAnim('upload');
               const input = document.getElementById('header-upload-input') as HTMLInputElement | null;
               input?.click();
             }}
@@ -819,7 +838,6 @@ export function App({ pack }: AppProps) {
             onFontSizeChange={setFontSize}
             lineSpacing={lineSpacing}
             onLineSpacingChange={setLineSpacing}
-            onOpenExample={handleOpenExample}
           />
         </div>
       </header>

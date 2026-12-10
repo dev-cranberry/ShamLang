@@ -129,6 +129,8 @@ export const GraphicsPanel = forwardRef<GraphicsPanelHandle, GraphicsPanelProps>
     const stageRef = useRef<HTMLDivElement | null>(null);
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const [canvasTitle, setCanvasTitle] = useState('');
+    const [speedMultiplier, setSpeedMultiplier] = useState(1);
+    const speedMultiplierRef = useRef(1);
 
     const queueRef = useRef<GraphicsCommand[]>([]);
     const activeLineRef = useRef<ActiveLineAnim | null>(null);
@@ -330,7 +332,8 @@ export const GraphicsPanel = forwardRef<GraphicsPanelHandle, GraphicsPanelProps>
         while (opsProcessed < 5000) {
           if (activeLineRef.current) {
             const active = activeLineRef.current;
-            const pxPerSec = 100 + active.cmd.speed * active.cmd.speed * 30;
+            const pxPerSec =
+              (100 + active.cmd.speed * active.cmd.speed * 30) * speedMultiplierRef.current;
             if (frameBudgetPx < 0) {
               frameBudgetPx = pxPerSec * dt;
             }
@@ -508,6 +511,30 @@ export const GraphicsPanel = forwardRef<GraphicsPanelHandle, GraphicsPanelProps>
       >
         <div className="graphics-toolbar">
           <span className="graphics-title">{canvasTitle || 'Canvas'}</span>
+          <div className="graphics-speed-control" title={`Speed: ${speedMultiplier}x`}>
+            <div
+              className="m3-slider graphics-speed-slider"
+              style={{ '--slider-pct': `${((speedMultiplier - 0.25) / (4 - 0.25)) * 100}%` } as React.CSSProperties}
+            >
+              <div className="m3-slider-track-left" aria-hidden="true" />
+              <div className="m3-slider-track-right" aria-hidden="true" />
+              <div className="m3-slider-thumb" aria-hidden="true" />
+              <input
+                type="range"
+                className="m3-slider-input"
+                min={0.25}
+                max={4}
+                step={0.25}
+                value={speedMultiplier}
+                aria-label="Turtle playback speed"
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  setSpeedMultiplier(next);
+                  speedMultiplierRef.current = next;
+                }}
+              />
+            </div>
+          </div>
           <div className="graphics-actions">
             <button
               type="button"
