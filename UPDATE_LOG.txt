@@ -54,3 +54,32 @@ Date: 2026-12-10
   Added multi-mistake cases, blank-line line-number controls, string/comment
   controls (`!`, `&&`, `||`, `:`, brackets, quotes, keywords), and the
   line-4 missing-indent regression test.
+
+================================================================================
+3. STATIC CHECKS, SUSPICIOUS RULES & CORPUS VERIFICATION (2026-12-10)
+================================================================================
+- Static Undefined-Name Check (`ide/src/forgiving/staticNameCheck.ts`):
+  Added `checkStaticUndefinedNames()` to catch misspelled built-in functions
+  (`PY-SPELLING-002`) and undefined names after parsing, blocking execution
+  with a clear message when unresolved names remain.
+
+- Suspicious Pattern Rules (`ide/src/forgiving/suspiciousRules.ts`):
+  Added token-pattern warnings that do not block execution:
+  - `PY-SUSP-001`: `=+` used instead of `+=`
+  - `PY-SUSP-002`: `=-` used instead of `-=`
+  - `PY-SUSP-003`: standalone `==` comparison used as a statement
+
+- Engine, Generic Repair & Scoring Invariants (`engine.ts`, `genericRepair.ts`, `scoring.ts`):
+  - Added backward line search in `engine.ts` for unclosed brackets, quotes,
+    and triple quotes reported on later lines.
+  - Enforced zero penalty on refused fixes (`IndentationError` / `refuse`) and
+    in `computeRunScore()` so marks are only deducted for verified applied
+    edits or `PY-SUSP-*` warnings.
+  - Prevented `genericRepair.ts` from flagging valid Python keywords or core
+    built-ins during near-miss replacement.
+
+- CPython Oracle & Corpus Mutation Suite (`ide/scripts/cpythonOracle.ts`,
+  `ide/scripts/corpus-mutation-test.ts`, `ide/package.json`):
+  Added a persistent CPython AST/execution oracle (`cpythonParseCheck`,
+  `cpythonRunDeterministic`) and `npm run test:corpus` to validate clean
+  programs and mutated mistake cases against CPython.
