@@ -211,7 +211,7 @@ export function checkStaticUndefinedNames(
           kind: 'directory_match',
           record: rec,
           decision: policy.decision,
-          penalty: canRun ? policy.penalty : 0,
+          penalty: rec.levels.standard.penalty,
           line: tok.line,
           correctedCode: canRun ? candidateCode : null,
           diff: { line: tok.line, before: lineText, after: fixedLine },
@@ -233,6 +233,8 @@ export function checkStaticUndefinedNames(
       errorSignature: `NameError: name '${tok.value}' is not defined`,
       message: `Line ${tok.line}: '${tok.value}' is never defined. Give it a value before using it.`,
       aiHint: null,
+      penalty: 0,
+      budgetExhausted: false,
       shouldRun: false,
     });
   }

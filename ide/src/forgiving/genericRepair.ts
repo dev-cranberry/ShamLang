@@ -172,6 +172,68 @@ export function isRepairAccepted(
   return check.error.line !== null && check.error.line > targetLine;
 }
 
+export const GENERIC_REPAIR_PENALTY = 2;
+export const DEFAULT_REPAIR_BUDGET_MS = 250;
+
+export interface GenericRepairAttemptOptions {
+  budgetMs?: number;
+  now?: () => number;
+}
+
+export type GenericRepairSearchResult =
+  | { status: 'found'; outcome: GenericRepairOutcome }
+  | { status: 'exhausted' }
+  | { status: 'budget_exhausted' };
+
+export function attemptGenericRepairWithBudget(
+  code: string,
+  failingLineNumber: number,
+  parseCheck: ParseCheckFn,
+  allowPartialProgress = false,
+  options: GenericRepairAttemptOptions = {}
+): GenericRepairSearchResult {
+  const lines = code.split('\n');
+  if (failingLineNumber < 1 || failingLineNumber > lines.length) {
+    return { status: 'exhausted' };
+  }
+
+  const budgetMs = options.budgetMs ?? DEFAULT_REPAIR_BUDGET_MS;
+  const now = options.now ?? (() => performance.now());
+  const startTime = now();
+
+  const originalLine = lines[failingLineNumber - 1];
+  const candidates = generateCandidates(originalLine);
+
+  for (const cand of candidates) {
+    if (now() - startTime >= budgetMs) {
+      return { status: 'budget_exhausted' };
+    }
+    const candidateCode = replaceLineInCode(code, failingLineNumber, cand.fixedLine);
+    if (isRepairAccepted(candidateCode, failingLineNumber, parseCheck, allowPartialProgress)) {
+      return {
+        status: 'found',
+        outcome: {
+          kind: 'generic_repair',
+          line: failingLineNumber,
+          promptTitle: 'Did you mean this?',
+          description: cand.description,
+          editCost: cand.editCost,
+          penalty: GENERIC_REPAIR_PENALTY,
+          correctedCode: candidateCode,
+          diff: {
+            line: failingLineNumber,
+            before: originalLine,
+            after: cand.fixedLine,
+          },
+          shouldRun: false,
+        },
+      };
+    }
+  }
+
+  return { status: 'exhausted' };
+}
+
 /**
  * Attempts small mechanical repairs on the failing line and returns the
  * smallest-edit repair that makes the full program parse cleanly (or advances
@@ -181,35 +243,15 @@ export function attemptGenericRepair(
   code: string,
   failingLineNumber: number,
   parseCheck: ParseCheckFn,
-  allowPartialProgress = false
+  allowPartialProgress = false,
+  options: GenericRepairAttemptOptions = {}
 ): GenericRepairOutcome | null {
-  const lines = code.split('\n');
-  if (failingLineNumber < 1 || failingLineNumber > lines.length) {
-    return null;
-  }
-
-  const originalLine = lines[failingLineNumber - 1];
-  const candidates = generateCandidates(originalLine);
-
-  for (const cand of candidates) {
-    const candidateCode = replaceLineInCode(code, failingLineNumber, cand.fixedLine);
-    if (isRepairAccepted(candidateCode, failingLineNumber, parseCheck, allowPartialProgress)) {
-      return {
-        kind: 'generic_repair',
-        line: failingLineNumber,
-        promptTitle: 'Did you mean this?',
-        description: cand.description,
-        editCost: cand.editCost,
-        correctedCode: candidateCode,
-        diff: {
-          line: failingLineNumber,
-          before: originalLine,
-          after: cand.fixedLine,
-        },
-        shouldRun: false,
-      };
-    }
-  }
-
-  return null;
+  const result = attemptGenericRepairWithBudget(
+    code,
+    failingLineNumber,
+    parseCheck,
+    allowPartialProgress,
+    options
+  );
+  return result.status === 'found' ? result.outcome : null;
 }

@@ -15,14 +15,17 @@ import type { LanguagePack, OutputChunk, RunStatus } from './language/LanguagePa
 import { formatPythonError } from './language/errorFormatter';
 import type { ExampleProgram } from './examples';
 import {
+  EpisodeScorer,
   computeRunScore,
   downloadMissLogJson,
+  formatTeacherExportCsv,
   logMiss,
   replaceLineInCode,
   resolveStrictnessLevel,
   type ForgivingOutcome,
   type LineDiff,
   type StrictnessLevel,
+  type TeacherExportRow,
 } from './forgiving';
 import type {
   AnalysisDeviation,
@@ -170,6 +173,11 @@ export function App({ pack }: AppProps) {
   const [outputChunks, setOutputChunks] = useState<OutputChunk[]>([]);
   const [forgivingOutcomes, setForgivingOutcomes] = useState<ForgivingOutcome[]>([]);
   const [hasCompletedRun, setHasCompletedRun] = useState(false);
+  const [wasBlocked, setWasBlocked] = useState(false);
+  const [episodeTotalsByTab, setEpisodeTotalsByTab] = useState<Record<string, number>>({});
+  const episodeScorersRef = useRef<Map<string, EpisodeScorer>>(new Map());
+  const recordedRunIdsRef = useRef<Set<number>>(new Set());
+  const activeRunTabIdRef = useRef<string>(activeTabId);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [errorLine, setErrorLine] = useState<number | null>(null);
   const [hasGraphics, setHasGraphics] = useState(false);
@@ -280,6 +288,22 @@ export function App({ pack }: AppProps) {
       }
     });
 
+    const offForgivingEvaluation = pack.onForgivingEvaluation?.((evalSummary) => {
+      setWasBlocked(!evalSummary.shouldRun);
+      if (recordedRunIdsRef.current.has(evalSummary.runId)) {
+        return;
+      }
+      recordedRunIdsRef.current.add(evalSummary.runId);
+      const tabId = activeRunTabIdRef.current;
+      let scorer = episodeScorersRef.current.get(tabId);
+      if (!scorer) {
+        scorer = new EpisodeScorer();
+        episodeScorersRef.current.set(tabId, scorer);
+      }
+      const snapshot = scorer.recordAttempt(evalSummary.attemptScore);
+      setEpisodeTotalsByTab((prev) => ({ ...prev, [tabId]: snapshot.episodeTotal }));
+    });
+
     const offStatus = pack.onStatusChange((nextStatus) => {
       setStatus(nextStatus);
       if (nextStatus === 'idle') {
@@ -329,6 +353,7 @@ export function App({ pack }: AppProps) {
     return () => {
       offOutput();
       offForgiving?.();
+      offForgivingEvaluation?.();
       offStatus();
       offInput();
       offGraphics?.();
@@ -437,10 +462,12 @@ export function App({ pack }: AppProps) {
 
   const handleRun = useCallback(() => {
     // Enter running state immediately (< 100 ms requirement) before async work begins.
+    activeRunTabIdRef.current = activeTab.id;
     setPendingPrompt(null);
     setOutputChunks([]);
     setForgivingOutcomes([]);
     setHasCompletedRun(true);
+    setWasBlocked(false);
     setErrorLine(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
@@ -451,7 +478,7 @@ export function App({ pack }: AppProps) {
     graphicsRef.current?.reset();
     setStatus('running');
     void pack.run(activeTab.code);
-  }, [pack, activeTab.code]);
+  }, [pack, activeTab.id, activeTab.code]);
 
   const handleStartStep = useCallback(() => {
     if (!pack.startStep) return;
@@ -514,10 +541,12 @@ export function App({ pack }: AppProps) {
       setErrorLine(null);
       setForgivingOutcomes([]);
       setHasCompletedRun(runAfterApply);
+      setWasBlocked(false);
       setTabs((prev) =>
         prev.map((tab) => (tab.id === activeTab.id ? { ...tab, code: updatedCode } : tab)),
       );
       if (runAfterApply) {
+        activeRunTabIdRef.current = activeTab.id;
         setPendingPrompt(null);
         setOutputChunks([]);
         setHasGraphics(false);
@@ -533,6 +562,27 @@ export function App({ pack }: AppProps) {
     },
     [activeTab.id, activeTab.code, pack],
   );
+
+  const handleExportTeacherScores = useCallback(() => {
+    const rows: TeacherExportRow[] = tabs.map((tab) => {
+      const snap = episodeScorersRef.current.get(tab.id)?.getSnapshot();
+      return {
+        episodeTotal: snap?.episodeTotal ?? 100,
+        submittedAttemptScore: snap?.submittedAttemptScore ?? snap?.lastAttemptScore ?? 100,
+      };
+    });
+    const csv = formatTeacherExportCsv(rows);
+    if (typeof document === 'undefined') return;
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'arche-teacher-scores.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, [tabs]);
 
   const scoreSummary = useMemo(
     () => (hasCompletedRun ? computeRunScore(forgivingOutcomes) : null),
@@ -942,6 +992,7 @@ export function App({ pack }: AppProps) {
             strictness={strictnessSlider}
             onStrictnessChange={setStrictnessSlider}
             onExportMissLog={() => downloadMissLogJson()}
+            onExportTeacherScores={handleExportTeacherScores}
           />
         </div>
       </header>
@@ -1001,6 +1052,8 @@ export function App({ pack }: AppProps) {
           pendingPrompt={pendingPrompt}
           forgivingOutcomes={forgivingOutcomes}
           scoreSummary={scoreSummary}
+          episodeTotal={episodeTotalsByTab[activeTab.id] ?? 100}
+          wasBlocked={wasBlocked}
           onApplyDiff={handleApplyDiff}
           hasGraphics={hasGraphics}
           graphicsRef={graphicsRef}

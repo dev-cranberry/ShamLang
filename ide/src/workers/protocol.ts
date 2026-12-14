@@ -167,6 +167,13 @@ export type RunnerWorkerResponse =
   | { type: 'STEP_PAUSED'; runId: number; snapshot: StepSnapshot }
   | { type: 'INPUT_REQUEST'; runId: number; promptText: string }
   | { type: 'FORGIVING_OUTCOME'; runId: number; outcome: ForgivingOutcome }
+  | {
+      type: 'FORGIVING_EVALUATION';
+      runId: number;
+      shouldRun: boolean;
+      attemptScore: number;
+      budgetExhausted: boolean;
+    }
   | { type: 'COMPLETED'; runId: number }
   | { type: 'STOPPED'; runId: number }
   | { type: 'ERROR'; runId: number; message: string };

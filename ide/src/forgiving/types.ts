@@ -85,6 +85,7 @@ export interface GenericRepairOutcome {
   promptTitle: 'Did you mean this?';
   description: string;
   editCost: number;
+  penalty: number;
   correctedCode: string;
   diff: LineDiff;
   shouldRun: false;
@@ -96,6 +97,8 @@ export interface UnresolvedErrorOutcome {
   errorSignature: string;
   message: string;
   aiHint: string | null;
+  penalty: number;
+  budgetExhausted: boolean;
   shouldRun: false;
 }
 
@@ -104,10 +107,21 @@ export type ForgivingOutcome =
   | GenericRepairOutcome
   | UnresolvedErrorOutcome;
 
+export interface EvaluationOptions {
+  /** Time budget in ms for generic repair search (default 250 ms). */
+  repairBudgetMs?: number;
+  /** Optional clock override for deterministic QA testing of budget exhaustion. */
+  now?: () => number;
+}
+
 export interface ProgramEvaluationResult {
   outcomes: ForgivingOutcome[];
   finalCode: string | null;
   shouldRun: boolean;
   stoppedReason: 'parsed' | 'refuse' | 'generic_repair' | 'unresolved' | 'max_repairs' | null;
   summaryMessage: string | null;
+  /** Score for this single Run attempt (0-100), always populated even when blocked. */
+  attemptScore: number;
+  /** True if repair search stopped due to time budget exhaustion rather than exhausting candidates. */
+  budgetExhausted: boolean;
 }

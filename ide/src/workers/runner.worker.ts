@@ -455,6 +455,13 @@ function executePython(
   for (const outcome of evaluation.outcomes) {
     post({ type: 'FORGIVING_OUTCOME', runId, outcome });
   }
+  post({
+    type: 'FORGIVING_EVALUATION',
+    runId,
+    shouldRun: evaluation.shouldRun,
+    attemptScore: evaluation.attemptScore,
+    budgetExhausted: evaluation.budgetExhausted,
+  });
   if (!evaluation.shouldRun || !evaluation.finalCode) {
     if (evaluation.summaryMessage) {
       post({

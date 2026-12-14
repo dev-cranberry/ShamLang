@@ -15,6 +15,7 @@ interface SettingsMenuProps {
   strictness: number;
   onStrictnessChange: (value: number) => void;
   onExportMissLog?: () => void;
+  onExportTeacherScores?: () => void;
 }
 
 interface M3SliderProps {
@@ -62,6 +63,7 @@ export function SettingsMenu({
   strictness,
   onStrictnessChange,
   onExportMissLog,
+  onExportTeacherScores,
 }: SettingsMenuProps) {
   const popoverId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -173,15 +175,26 @@ export function SettingsMenu({
             );
           })}
         </div>
-        {onExportMissLog ? (
+        {onExportMissLog || onExportTeacherScores ? (
           <div className="settings-control-group">
-            <button
-              type="button"
-              className="settings-example-btn"
-              onClick={onExportMissLog}
-            >
-              Export Miss Log (JSON)
-            </button>
+            {onExportMissLog ? (
+              <button
+                type="button"
+                className="settings-example-btn"
+                onClick={onExportMissLog}
+              >
+                Export Miss Log (JSON)
+              </button>
+            ) : null}
+            {onExportTeacherScores ? (
+              <button
+                type="button"
+                className="settings-example-btn"
+                onClick={onExportTeacherScores}
+              >
+                Export Teacher Scores (CSV)
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

@@ -37,6 +37,8 @@ interface RunPanelProps {
   onSubmitInput: (text: string) => void;
   forgivingOutcomes?: ForgivingOutcome[];
   scoreSummary?: RunScoreSummary | null;
+  episodeTotal?: number;
+  wasBlocked?: boolean;
   onApplyDiff?: (diff: LineDiff, runAfterApply: boolean) => void;
 }
 
@@ -67,6 +69,8 @@ export function RunPanel({
   onSubmitInput,
   forgivingOutcomes = [],
   scoreSummary = null,
+  episodeTotal = 100,
+  wasBlocked = false,
   onApplyDiff,
 }: RunPanelProps) {
   const [inputValue, setInputValue] = useState('');
@@ -288,7 +292,11 @@ export function RunPanel({
               />
             ))}
             {scoreSummary && status === 'idle' ? (
-              <RunScoreCard summary={scoreSummary} />
+              <RunScoreCard
+                summary={scoreSummary}
+                episodeTotal={episodeTotal}
+                wasBlocked={wasBlocked}
+              />
             ) : null}
             {isWaitingForInput ? (
               <span className="inline-input-line">
@@ -495,12 +503,26 @@ function DiffBlock({
   );
 }
 
-function RunScoreCard({ summary }: { summary: RunScoreSummary }) {
+function RunScoreCard({
+  summary,
+  episodeTotal,
+  wasBlocked,
+}: {
+  summary: RunScoreSummary;
+  episodeTotal: number;
+  wasBlocked: boolean;
+}) {
+  const headline = wasBlocked
+    ? `Not run, syntax score ${summary.score}. Exercise total ${episodeTotal} so far.`
+    : `Syntax score ${summary.score}. Exercise total ${episodeTotal} so far.`;
+
   return (
-    <div className="forgiving-score-bar" aria-label={`Run score ${summary.score} out of 100`}>
+    <div className="forgiving-score-bar" aria-label={headline}>
       <div className="forgiving-score-row">
-        <span className="forgiving-score-label">Score</span>
-        <span className="forgiving-score-value">{summary.score}/100</span>
+        <span className="forgiving-score-label">{headline}</span>
+        <span className="forgiving-score-value">
+          {summary.score}/100 · Total {episodeTotal}/100
+        </span>
       </div>
       {summary.deductions.length > 0 ? (
         <ul className="forgiving-score-list">

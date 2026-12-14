@@ -11,6 +11,7 @@ import type {
 } from '../workers/protocol';
 import type {
   AnalysisResult,
+  ForgivingEvaluationSummary,
   LanguagePack,
   OutputChunk,
   RunStatus,
@@ -55,6 +56,9 @@ export class PythonPack implements LanguagePack {
   private stepListeners = new Set<(snapshot: StepSnapshot) => void>();
   private statusListeners = new Set<(status: RunStatus) => void>();
   private forgivingListeners = new Set<(outcome: ForgivingOutcome) => void>();
+  private forgivingEvaluationListeners = new Set<
+    (summary: ForgivingEvaluationSummary) => void
+  >();
   private strictnessLevel: StrictnessLevel = 'standard';
 
   private analysisWorker: Worker | null = null;
@@ -151,6 +155,15 @@ export class PythonPack implements LanguagePack {
     this.forgivingListeners.add(listener);
     return () => {
       this.forgivingListeners.delete(listener);
+    };
+  }
+
+  onForgivingEvaluation(
+    listener: (summary: ForgivingEvaluationSummary) => void
+  ): Unsubscribe {
+    this.forgivingEvaluationListeners.add(listener);
+    return () => {
+      this.forgivingEvaluationListeners.delete(listener);
     };
   }
 
@@ -439,6 +452,19 @@ export class PythonPack implements LanguagePack {
         } else if (o.kind === 'unresolved') {
           this.emitOutput({ text: `${o.message}\n`, stream: 'stderr' });
         }
+      }
+      return;
+    }
+
+    if (msg.type === 'FORGIVING_EVALUATION') {
+      const summary: ForgivingEvaluationSummary = {
+        runId: msg.runId,
+        shouldRun: msg.shouldRun,
+        attemptScore: msg.attemptScore,
+        budgetExhausted: msg.budgetExhausted,
+      };
+      for (const listener of this.forgivingEvaluationListeners) {
+        listener(summary);
       }
       return;
     }

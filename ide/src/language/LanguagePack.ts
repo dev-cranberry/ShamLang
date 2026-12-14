@@ -13,6 +13,13 @@ export interface OutputChunk {
   stream: 'stdout' | 'stderr' | 'system';
 }
 
+export interface ForgivingEvaluationSummary {
+  runId: number;
+  shouldRun: boolean;
+  attemptScore: number;
+  budgetExhausted: boolean;
+}
+
 export type Unsubscribe = () => void;
 
 /**
@@ -73,6 +80,11 @@ export interface LanguagePack {
 
   /** Subscribes to forgiving engine outcomes emitted during execution. */
   onForgivingOutcome?(listener: (outcome: ForgivingOutcome) => void): Unsubscribe;
+
+  /** Subscribes to per-run forgiving evaluation summaries (attemptScore, shouldRun). */
+  onForgivingEvaluation?(
+    listener: (summary: ForgivingEvaluationSummary) => void
+  ): Unsubscribe;
 
   /** Releases any underlying workers or timers. */
   dispose?(): void;

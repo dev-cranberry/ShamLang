@@ -1,7 +1,11 @@
 import { callAIExplain } from './aiExplainStub';
 import { buildDirectoryFix } from './directoryFixer';
 import { loadErrorDirectory } from './directoryLoader';
-import { attemptGenericRepair } from './genericRepair';
+import {
+  DEFAULT_REPAIR_BUDGET_MS,
+  attemptGenericRepairWithBudget,
+} from './genericRepair';
+import { UNCLASSIFIED_BLOCK_PENALTY, computeRunScore } from './scoring';
 import { resolveStrictnessLevel } from './strictness';
 import { checkStaticUndefinedNames } from './staticNameCheck';
 import { detectSuspiciousPatterns } from './suspiciousRules';
@@ -16,6 +20,7 @@ import { matchTokenPattern, type TokenPatternMatch } from './tokenPatternMatcher
 import type {
   DirectoryMatchOutcome,
   ErrorDirectoryRecord,
+  EvaluationOptions,
   ForgivingOutcome,
   ParseCheckFn,
   ProgramEvaluationResult,
@@ -31,6 +36,7 @@ export interface EvaluateFailureInput {
   error: PythonParseError;
   parseCheck: ParseCheckFn;
   strictness: StrictnessConfig | StrictnessLevel;
+  options?: EvaluationOptions;
 }
 
 function compileRegex(pattern: string): RegExp | null {
@@ -80,7 +86,8 @@ export class ForgivingEngine {
   evaluateProgram(
     code: string,
     parseCheck: ParseCheckFn,
-    strictness: StrictnessConfig | StrictnessLevel
+    strictness: StrictnessConfig | StrictnessLevel,
+    options?: EvaluationOptions
   ): ProgramEvaluationResult {
     let workingCode = code;
     const outcomes: ForgivingOutcome[] = [];
@@ -101,6 +108,7 @@ export class ForgivingEngine {
         );
         const suspicious = detectSuspiciousPatterns(staticNames.workingCode);
         const allOutcomes = [...outcomes, ...staticNames.outcomes, ...suspicious];
+        const attemptScore = computeRunScore(allOutcomes).score;
         if (staticNames.hasBlockingUndefined) {
           return {
             outcomes: allOutcomes,
@@ -109,6 +117,8 @@ export class ForgivingEngine {
             stoppedReason: 'unresolved',
             summaryMessage:
               "The program didn't run because one or more names are not defined.",
+            attemptScore,
+            budgetExhausted: false,
           };
         }
         return {
@@ -117,6 +127,8 @@ export class ForgivingEngine {
           shouldRun: true,
           stoppedReason: 'parsed',
           summaryMessage: null,
+          attemptScore,
+          budgetExhausted: false,
         };
       }
 
@@ -125,6 +137,7 @@ export class ForgivingEngine {
         error: check.error,
         parseCheck,
         strictness,
+        options,
       });
       outcomes.push(outcome);
 
@@ -139,6 +152,9 @@ export class ForgivingEngine {
           ? `${fixedCount} earlier mistake${fixedCount === 1 ? ' was' : 's were'} repaired, but `
           : '';
 
+      const isBudgetExhausted =
+        outcome.kind === 'unresolved' && outcome.budgetExhausted;
+
       let summaryMessage = `${fixedNote}the program didn't run because `;
       if (outcome.kind === 'generic_repair') {
         summaryMessage += `line ${outcome.line} needs your confirmation ("Did you mean this?").`;
@@ -146,6 +162,8 @@ export class ForgivingEngine {
         summaryMessage += `line ${outcome.line} has a mistake that isn't auto-run at this strictness level.`;
       } else if (outcome.kind === 'directory_match') {
         summaryMessage += `line ${outcome.line} could not be automatically repaired.`;
+      } else if (isBudgetExhausted) {
+        summaryMessage += `we ran out of time trying to repair line ${outcome.line ?? 1}.`;
       } else {
         summaryMessage += `Python couldn't understand line ${outcome.line ?? 1}.`;
       }
@@ -158,6 +176,8 @@ export class ForgivingEngine {
           outcome.kind === 'directory_match' ? 'refuse' : outcome.kind,
         summaryMessage:
           summaryMessage.charAt(0).toUpperCase() + summaryMessage.slice(1),
+        attemptScore: computeRunScore(outcomes).score,
+        budgetExhausted: isBudgetExhausted,
       };
     }
 
@@ -168,6 +188,8 @@ export class ForgivingEngine {
       stoppedReason: 'max_repairs',
       summaryMessage:
         "The program didn't run because it still has syntax errors after 10 automatic repairs.",
+      attemptScore: computeRunScore(outcomes).score,
+      budgetExhausted: false,
     };
   }
 
@@ -199,29 +221,74 @@ export class ForgivingEngine {
     }
 
     // No directory match -> try small mechanical repairs on the failing line
-    const generic = attemptGenericRepair(code, targetLine, parseCheck);
-    if (generic) {
-      return generic;
+    const budgetMs = input.options?.repairBudgetMs ?? DEFAULT_REPAIR_BUDGET_MS;
+    const now = input.options?.now ?? (() => performance.now());
+    const searchStart = now();
+
+    const generic = attemptGenericRepairWithBudget(
+      code,
+      targetLine,
+      parseCheck,
+      false,
+      { budgetMs, now }
+    );
+    if (generic.status === 'found') {
+      return generic.outcome;
     }
 
+    let budgetExhausted = generic.status === 'budget_exhausted';
+
     // Backward search for unclosed brackets/quotes/triple quotes reported later in the file
-    for (let backLine = targetLine - 1; backLine >= 1; backLine--) {
-      const backRepair = attemptGenericRepair(code, backLine, parseCheck, true);
-      if (backRepair) {
-        return backRepair;
+    if (!budgetExhausted) {
+      for (let backLine = targetLine - 1; backLine >= 1; backLine--) {
+        const remainingBudget = budgetMs - (now() - searchStart);
+        if (remainingBudget <= 0) {
+          budgetExhausted = true;
+          break;
+        }
+        const backRepair = attemptGenericRepairWithBudget(
+          code,
+          backLine,
+          parseCheck,
+          true,
+          { budgetMs: remainingBudget, now }
+        );
+        if (backRepair.status === 'found') {
+          return backRepair.outcome;
+        }
+        if (backRepair.status === 'budget_exhausted') {
+          budgetExhausted = true;
+          break;
+        }
       }
     }
 
     // Still nothing -> plain-language message + AI explain stub
     const errorSignature = buildErrorSignature(error);
     const aiHint = callAIExplain(errorSignature, code);
+    const reportedLine = error.line ?? targetLine;
+
+    if (budgetExhausted) {
+      return {
+        kind: 'unresolved',
+        line: reportedLine,
+        errorSignature,
+        message: `Line ${reportedLine}: We ran out of time trying to find a fix for this line.`,
+        aiHint,
+        penalty: 0,
+        budgetExhausted: true,
+        shouldRun: false,
+      };
+    }
 
     return {
       kind: 'unresolved',
-      line: error.line ?? targetLine,
+      line: reportedLine,
       errorSignature,
       message: buildPlainLanguageUnresolvedMessage(error),
       aiHint,
+      penalty: UNCLASSIFIED_BLOCK_PENALTY,
+      budgetExhausted: false,
       shouldRun: false,
     };
   }
@@ -283,6 +350,7 @@ export class ForgivingEngine {
             promptTitle: 'Did you mean this?',
             description: `Did you mean '${best}' instead of '${missingName}'?`,
             editCost: bestDist,
+            penalty: 0,
             correctedCode: code,
             diff: { line: lineNum, before: originalLine, after: fixedLine },
             shouldRun: false,
@@ -295,6 +363,8 @@ export class ForgivingEngine {
           errorSignature: buildErrorSignature(error),
           message: `${linePrefix}Variable '${missingName}' was never defined. Give it a value before using it.`,
           aiHint: null,
+          penalty: 0,
+          budgetExhausted: false,
           shouldRun: false,
         };
       }
@@ -306,6 +376,8 @@ export class ForgivingEngine {
       errorSignature: buildErrorSignature(error),
       message: `${linePrefix}${error.errorType}: ${error.message}`,
       aiHint: null,
+      penalty: 0,
+      budgetExhausted: false,
       shouldRun: false,
     };
   }
@@ -350,7 +422,7 @@ export class ForgivingEngine {
         tokenMatch
       );
 
-      // Ambiguous missing-indent: don't guess/auto-run; no verified edit -> penalty 0.
+      // Ambiguous missing-indent: don't guess/auto-run, but CPython confirmed IndentationError -> charge canonical penalty.
       if (
         error.errorType === 'IndentationError' ||
         record.category === 'indentation'
@@ -358,20 +430,12 @@ export class ForgivingEngine {
         return {
           ...outcome,
           decision: 'refuse',
-          penalty: 0,
+          penalty: record.levels.standard.penalty,
           shouldRun: false,
           message:
             outcome.message ??
             record.explain ??
             `Line ${line}: Missing indentation after the block header above.`,
-        };
-      }
-
-      if (outcome.decision === 'refuse') {
-        return {
-          ...outcome,
-          penalty: 0,
-          shouldRun: false,
         };
       }
 
@@ -441,7 +505,7 @@ export class ForgivingEngine {
       kind: 'directory_match',
       record,
       decision: policy.decision,
-      penalty: policy.penalty,
+      penalty: record.levels.standard.penalty,
       line,
       correctedCode: fix.correctedCode,
       diff: fix.diff,

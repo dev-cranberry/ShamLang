@@ -2,12 +2,28 @@ export { callAIExplain } from './aiExplainStub';
 export { buildDirectoryFix } from './directoryFixer';
 export { loadErrorDirectory, STRICTNESS_LEVELS } from './directoryLoader';
 export { ForgivingEngine, type EvaluateFailureInput } from './engine';
-export { attemptGenericRepair, replaceLineInCode } from './genericRepair';
+export {
+  DEFAULT_REPAIR_BUDGET_MS,
+  GENERIC_REPAIR_PENALTY,
+  attemptGenericRepair,
+  attemptGenericRepairWithBudget,
+  replaceLineInCode,
+  type GenericRepairAttemptOptions,
+  type GenericRepairSearchResult,
+} from './genericRepair';
 export { resolveStrictnessLevel, strictnessLevelToSlider } from './strictness';
 export {
+  EpisodeScorer,
+  UNCLASSIFIED_BLOCK_PENALTY,
   computeRunScore,
+  computeTeacherClassSummary,
+  formatTeacherExportCsv,
+  type EpisodeSnapshot,
+  type EpisodeStatus,
   type RunScoreDeduction,
   type RunScoreSummary,
+  type TeacherClassSummary,
+  type TeacherExportRow,
 } from './scoring';
 export {
   anonymizeLineToTokenPattern,
@@ -34,6 +50,7 @@ export type {
   DirectoryLoadResult,
   DirectoryMatchOutcome,
   ErrorDirectoryRecord,
+  EvaluationOptions,
   ForgivingOutcome,
   GenericRepairOutcome,
   LevelPolicy,
