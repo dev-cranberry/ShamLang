@@ -127,22 +127,22 @@
 
   /* Syntax & Editor Tokens */
   --syntax-keyword-light: #1b5e20;
-  --syntax-keyword-dark: #FFBD59;
+  --syntax-keyword-dark: #043BFB;
 
   --syntax-string-light: #7a4c14;
-  --syntax-string-dark: #00BF63;
+  --syntax-string-dark: #FFBD59;
 
   --syntax-number-light: #0d5c63;
-  --syntax-number-dark: #E02E2E;
+  --syntax-number-dark: #FF66C4;
 
   --syntax-function-light: #164b78;
-  --syntax-function-dark: #FF66C4;
+  --syntax-function-dark: #00BF63;
 
   --syntax-variable-light: #1a221a;
   --syntax-variable-dark: #ffffff;
 
   --syntax-operator-light: #465846;
-  --syntax-operator-dark: #043BFB;
+  --syntax-operator-dark: #E02E2E;
 
   --syntax-comment-light: #5c6e5c;
   --syntax-comment-dark: rgba(210, 190, 255, 0.45);

@@ -291,13 +291,15 @@ export function RunPanel({
                 </span>
               ),
             )}
-            {forgivingOutcomes.map((outcome, idx) =>
-              outcome.kind === 'unresolved' ? (
-                <div key={idx} className="forgiving-card forgiving-card-refuse">
-                  <p className="forgiving-card-explain">{outcome.message}</p>
-                </div>
-              ) : null,
-            )}
+            {status === 'idle'
+              ? forgivingOutcomes.map((outcome, idx) =>
+                  outcome.kind === 'unresolved' ? (
+                    <div key={idx} className="forgiving-card forgiving-card-refuse">
+                      <p className="forgiving-card-explain">{outcome.message}</p>
+                    </div>
+                  ) : null,
+                )
+              : null}
             {scoreSummary && status === 'idle' ? (
               <RunScoreCard
                 summary={scoreSummary}

@@ -57,9 +57,38 @@ button:not(:disabled):active {
   min-inline-size: 0;
   min-block-size: var(--header-height);
   padding-inline: var(--workspace-padding-inline);
-  padding-block: 14px 4px;
+  padding-block: 8px;
+  position: relative;
   background-color: var(--color-bg);
   border-block-end: none;
+}
+
+.arche-header::before,
+.arche-header::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  width: var(--radius-panel);
+  height: var(--radius-panel);
+  pointer-events: none;
+}
+
+.arche-header::before {
+  left: 0;
+  background: radial-gradient(
+    circle at 100% 100%,
+    transparent var(--radius-panel),
+    color-mix(in srgb, var(--color-bg) 52%, transparent) calc(var(--radius-panel) + 0.5px)
+  );
+}
+
+.arche-header::after {
+  right: 0;
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent var(--radius-panel),
+    color-mix(in srgb, var(--color-bg) 52%, transparent) calc(var(--radius-panel) + 0.5px)
+  );
 }
 
 .arche-header-left {
@@ -91,12 +120,13 @@ button:not(:disabled):active {
   align-items: center;
   gap: 0.45rem;
   margin: 0;
-  font-family: var(--font-brand);
+  font-family: 'DM Sans', var(--font-ui), sans-serif;
   font-size: var(--font-size-brand);
-  font-weight: 400;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: normal;
   color: var(--color-brand);
+  transform: translateY(-2px);
   background: transparent;
   opacity: 0.88;
   flex: none;
@@ -542,6 +572,39 @@ button:not(:disabled):active {
   text-align: center;
 }
 
+.wallpaper-trigger-btn {
+  max-inline-size: 11rem;
+}
+
+.wallpaper-label-truncate,
+.wallpaper-pill-btn {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wallpaper-pill-btn {
+  max-inline-size: 9.5rem;
+}
+
+@supports (position-area: inline-start) {
+  .wallpaper-popover {
+    inset: auto;
+    margin-block-start: 0;
+    margin-inline-end: var(--space-3);
+    position-area: inline-start center;
+    position-try-fallbacks: flip-inline, flip-block;
+  }
+}
+
+@supports not (position-area: inline-start) {
+  .wallpaper-popover {
+    position: fixed;
+    inset: calc(var(--header-height) + var(--space-2)) calc(var(--workspace-padding-inline) + 17rem) auto auto;
+    margin: 0;
+  }
+}
+
 .settings-segmented {
   position: relative;
   display: grid;
@@ -572,7 +635,7 @@ button:not(:disabled):active {
   appearance: none;
   border: none;
   background: transparent;
-  color: var(--color-text-on-surface);
+  color: #3b82f6;
   font-family: var(--font-ui);
   font-size: var(--font-size-ui-sm);
   font-weight: 400;
@@ -936,7 +999,7 @@ button:not(:disabled):active {
   border: none;
   border-radius: 50%;
   background: transparent;
-  color: var(--color-text-on-surface);
+  color: #3b82f6;
   inline-size: 40px;
   block-size: 40px;
   min-inline-size: 40px;
@@ -952,7 +1015,8 @@ button:not(:disabled):active {
 
 .run-icon-btn:hover:not(:disabled) {
   opacity: 1;
-  background-color: var(--color-surface-hover);
+  background-color: #0000aa;
+  color: #60a5fa;
 }
 
 .run-icon-btn:disabled {
@@ -999,30 +1063,32 @@ button:not(:disabled):active {
 
 .icon-btn-copy {
   background-color: transparent;
-  color: #00BF63;
+  color: #3b82f6;
 }
 
 .icon-btn-copy:hover:not(:disabled) {
-  background-color: #08683c;
+  background-color: #0000aa;
+  color: #60a5fa;
 }
 
 .icon-btn-copy .ic-copy,
 .icon-btn-copy .ic-check {
-  color: #00BF63;
+  color: inherit;
 }
 
 .icon-btn-delete {
   background-color: transparent;
-  color: #ff595e;
+  color: #3b82f6;
 }
 
 .icon-btn-delete:hover:not(:disabled) {
-  background-color: #781f21;
+  background-color: #0000aa;
+  color: #60a5fa;
 }
 
 .icon-btn-delete .ic-copy,
 .icon-btn-delete .material-symbols-outlined {
-  color: #ff595e;
+  color: inherit;
 }
 
 .action-btn {
@@ -1774,11 +1840,15 @@ button:not(:disabled):active {
 }
 
 .arche-header {
-  background-color: var(--color-bg);
+  background-color: color-mix(in srgb, var(--color-bg) 52%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .arche-shell.has-wallpaper .arche-header {
-  background-color: transparent;
+  background-color: color-mix(in srgb, var(--color-bg) 45%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .panel {
@@ -2038,9 +2108,9 @@ button:not(:disabled):active {
   flex: 0 1 auto;
   min-inline-size: 0;
   max-inline-size: 100%;
-  background-color: color-mix(in srgb, #000000 42%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   border-radius: 999px;
   padding: 4px 8px 4px 4px;
   overflow: hidden;
@@ -2054,7 +2124,9 @@ button:not(:disabled):active {
 
 .arche-tab {
   block-size: var(--tab-height);
-  background-color: transparent;
+  background-color: color-mix(in srgb, #000000 24%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   color: #ffffff;
   border-radius: 999px;
   corner-shape: round;
@@ -2084,9 +2156,9 @@ button:not(:disabled):active {
 }
 
 .arche-tab.is-active {
-  background-color: color-mix(in srgb, #27272c 48%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background-color: color-mix(in srgb, #000000 24%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-color: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   transform: none;

@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { BrandLogo } from './components/BrandLogo';
 import type { GraphicsPanelHandle } from './components/GraphicsPanel';
 import { AuroraFrostPinesWallpaper } from './components/AuroraFrostPinesWallpaper';
 import { AutumnHearthWallpaper } from './components/AutumnHearthWallpaper';
+import {
+  SwissDraftingGridWallpaper,
+  SwissConstructSlicesWallpaper,
+  SwissIndexLinesWallpaper,
+} from './components/SwissWallpapers';
+import {
+  BrutalistBlackHoleWallpaper,
+  BrutalistEarthWallpaper,
+  BrutalistSolarSystemWallpaper,
+  BrutalistStarsWallpaper,
+} from './components/OutOfThisWorldWallpapers';
 import { BlueprintIsometricWallpaper } from './components/BlueprintIsometricWallpaper';
 import { ChampagneClockworkWallpaper } from './components/ChampagneClockworkWallpaper';
 import { ChristmasWallpaper } from './components/ChristmasWallpaper';
@@ -276,6 +286,7 @@ export function App({ pack }: AppProps) {
   const episodeScorersRef = useRef<Map<string, EpisodeScorer>>(new Map());
   const recordedRunIdsRef = useRef<Set<number>>(new Set());
   const activeRunTabIdRef = useRef<string>(activeTabId);
+  const shouldRevealDialogOnIdleRef = useRef(false);
   const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
   const [errorLine, setErrorLine] = useState<number | null>(null);
   const [hasGraphics, setHasGraphics] = useState(false);
@@ -389,7 +400,7 @@ export function App({ pack }: AppProps) {
 
     const offForgiving = pack.onForgivingOutcome?.((outcome) => {
       setForgivingOutcomes((prev) => [...prev, outcome]);
-      if (outcome.isRuntime && outcome.line !== null) {
+      if ('isRuntime' in outcome && outcome.isRuntime && outcome.line !== null) {
         setRuntimeErrorLine(outcome.line);
       }
       if (outcome.kind === 'directory_match') {
@@ -473,6 +484,7 @@ export function App({ pack }: AppProps) {
         setIsStepMode(false);
         setStepLine(null);
         setIsStepPlaying(false);
+        setHasCompletedRun(true);
       }
     });
 
@@ -625,13 +637,17 @@ export function App({ pack }: AppProps) {
   const handleRun = useCallback(() => {
     // Enter running state immediately (< 100 ms requirement) before async work begins.
     activeRunTabIdRef.current = activeTab.id;
+    shouldRevealDialogOnIdleRef.current = true;
     setPendingPrompt(null);
     setOutputChunks([]);
     setForgivingOutcomes([]);
-    setHasCompletedRun(true);
+    setScoreSummary(null);
+    setHasCompletedRun(false);
     setWasBlocked(false);
     setRuntimeErrorLine(null);
     setErrorLine(null);
+    setIsUnderstandOpen(false);
+    setSelectedDeviationId(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
     setIsStepMode(false);
@@ -645,12 +661,18 @@ export function App({ pack }: AppProps) {
 
   const handleStartStep = useCallback(() => {
     if (!pack.startStep) return;
+    activeRunTabIdRef.current = activeTab.id;
+    shouldRevealDialogOnIdleRef.current = true;
     setPendingPrompt(null);
     setOutputChunks([]);
     setForgivingOutcomes([]);
+    setScoreSummary(null);
     setHasCompletedRun(false);
+    setWasBlocked(false);
     setRuntimeErrorLine(null);
     setErrorLine(null);
+    setIsUnderstandOpen(false);
+    setSelectedDeviationId(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
     setIsStepMode(true);
@@ -660,7 +682,7 @@ export function App({ pack }: AppProps) {
     graphicsRef.current?.reset();
     setStatus('running');
     void pack.startStep(activeTab.code);
-  }, [pack, activeTab.code]);
+  }, [pack, activeTab.id, activeTab.code]);
 
   const handleStepNext = useCallback(() => {
     pack.stepNext?.();
@@ -693,12 +715,16 @@ export function App({ pack }: AppProps) {
   }, [isStepMode, isStepPlaying, pendingPrompt, stepLine, pack]);
 
   const handleClearOutput = useCallback(() => {
+    shouldRevealDialogOnIdleRef.current = false;
     setOutputChunks([]);
     setForgivingOutcomes([]);
     setScoreSummary(null);
     setHasCompletedRun(false);
+    setWasBlocked(false);
     setRuntimeErrorLine(null);
     setErrorLine(null);
+    setIsUnderstandOpen(false);
+    setSelectedDeviationId(null);
   }, []);
 
   const handleApplyDiff = useCallback(
@@ -706,13 +732,18 @@ export function App({ pack }: AppProps) {
       const updatedCode = replaceLineInCode(activeTab.code, diff.line, diff.after);
       setErrorLine(null);
       setForgivingOutcomes([]);
-      setHasCompletedRun(runAfterApply);
+      setScoreSummary(null);
+      setHasCompletedRun(false);
       setWasBlocked(false);
+      setRuntimeErrorLine(null);
+      setIsUnderstandOpen(false);
+      setSelectedDeviationId(null);
       setTabs((prev) =>
         prev.map((tab) => (tab.id === activeTab.id ? { ...tab, code: updatedCode } : tab)),
       );
       if (runAfterApply) {
         activeRunTabIdRef.current = activeTab.id;
+        shouldRevealDialogOnIdleRef.current = true;
         setPendingPrompt(null);
         setOutputChunks([]);
         setHasGraphics(false);
@@ -765,6 +796,7 @@ export function App({ pack }: AppProps) {
     setStepLine(null);
     pack.stop();
     setStatus('idle');
+    setHasCompletedRun(true);
   }, [pack, pendingPrompt]);
 
   const effectiveStatus: RunStatus =
@@ -773,6 +805,23 @@ export function App({ pack }: AppProps) {
       : status === 'running' || isGraphicsPlaying
         ? 'running'
         : 'idle';
+
+  // Reveal corrections dialog only after execution (or stepping) has completely ended.
+  useEffect(() => {
+    if (!shouldRevealDialogOnIdleRef.current) return;
+    if (!hasCompletedRun || effectiveStatus !== 'idle' || isStepMode) return;
+    shouldRevealDialogOnIdleRef.current = false;
+    const hasRunCorrections = forgivingOutcomes.some(
+      (o) => 'diff' in o && o.diff !== null && o.correctedCode !== null,
+    );
+    const firstCorrection = hasRunCorrections ? runDeviations[0] ?? null : null;
+    if (firstCorrection) {
+      setSelectedDeviationId(firstCorrection.id);
+      setIsUnderstandOpen(true);
+    } else {
+      setIsUnderstandOpen(false);
+    }
+  }, [hasCompletedRun, effectiveStatus, isStepMode, forgivingOutcomes, runDeviations]);
 
   // Global shortcuts: Ctrl/Cmd+Enter to Run, F10/Enter to Step in step mode, Esc to Stop.
   useEffect(() => {
@@ -1045,14 +1094,19 @@ export function App({ pack }: AppProps) {
       {wallpaper === 'aurora-frost-pines' ? <AuroraFrostPinesWallpaper /> : null}
       {wallpaper === 'lunar-lanterns' ? <LunarLanternsWallpaper /> : null}
       {wallpaper === 'autumn-hearth' ? <AutumnHearthWallpaper /> : null}
+      {wallpaper === 'swiss-drafting-grid' ? <SwissDraftingGridWallpaper /> : null}
+      {wallpaper === 'swiss-construct-slices' ? <SwissConstructSlicesWallpaper /> : null}
+      {wallpaper === 'swiss-index-lines' ? <SwissIndexLinesWallpaper /> : null}
+      {wallpaper === 'space-black-hole' ? <BrutalistBlackHoleWallpaper /> : null}
+      {wallpaper === 'space-earth' ? <BrutalistEarthWallpaper /> : null}
+      {wallpaper === 'space-solar-system' ? <BrutalistSolarSystemWallpaper /> : null}
+      {wallpaper === 'space-stars' ? <BrutalistStarsWallpaper /> : null}
       {wallpaper === 'default' ? (
         <FlickeringGrid squareSize={4} gridGap={6} color="#3f3f46" maxOpacity={0.18} flickerChance={0.1} />
       ) : null}
       <header className="arche-header">
         <div className="arche-header-left">
-          <h1 className="arche-wordmark">
-            <BrandLogo />
-          </h1>
+          <h1 className="arche-wordmark">ShamLang</h1>
 
           <nav className="arche-tabs" aria-label="Open files">
             <ul className="arche-tab-list">
@@ -1210,7 +1264,7 @@ export function App({ pack }: AppProps) {
 
           <UnderstandPanel
             deviation={activeDeviation}
-            isOpen={isUnderstandOpen}
+            isOpen={isUnderstandOpen && effectiveStatus === 'idle' && !isStepMode}
             onClose={handleCloseUnderstand}
           />
         </section>
