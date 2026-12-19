@@ -97,6 +97,8 @@ button:not(:disabled):active {
   line-height: 1;
   letter-spacing: normal;
   color: var(--color-brand);
+  background: transparent;
+  opacity: 0.88;
   flex: none;
 }
 
@@ -319,7 +321,9 @@ button:not(:disabled):active {
 
 .examples-trigger-btn {
   appearance: none;
-  background: transparent;
+  background-color: color-mix(in srgb, var(--color-surface-elevated) 38%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--color-border-strong);
   color: var(--color-text-primary);
   font-family: var(--font-ui);
@@ -347,7 +351,7 @@ button:not(:disabled):active {
 
 .examples-trigger-btn:hover,
 .examples-trigger-btn[aria-expanded="true"] {
-  background-color: #0000aa;
+  background-color: color-mix(in srgb, #0000aa 55%, transparent);
   border-color: #0000aa;
   color: #60a5fa;
 }
@@ -407,9 +411,9 @@ button:not(:disabled):active {
   padding: var(--space-3);
   min-inline-size: 15.5rem;
   max-inline-size: calc(100dvw - 2rem);
-  background-color: color-mix(in srgb, var(--color-surface-elevated) 72%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background-color: color-mix(in srgb, var(--color-surface-elevated) 48%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   color: var(--color-text-primary);
   border: none;
   border-radius: var(--radius-popover);
@@ -506,6 +510,36 @@ button:not(:disabled):active {
 .settings-sub-label {
   font-size: var(--font-size-ui-sm);
   color: var(--color-text-primary);
+}
+
+.settings-select {
+  inline-size: 100%;
+  min-block-size: 36px;
+  padding-inline: var(--space-2);
+  padding-block: 6px;
+  font-family: var(--font-ui);
+  font-size: var(--font-size-ui-sm);
+  color: var(--color-text-primary);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-button);
+  cursor: pointer;
+}
+
+.settings-select:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.settings-wallpaper-actions {
+  display: flex;
+  gap: var(--space-2);
+  margin-block-start: 4px;
+}
+
+.settings-wallpaper-actions .settings-example-btn {
+  flex: 1;
+  text-align: center;
 }
 
 .settings-segmented {
@@ -1068,9 +1102,9 @@ button:not(:disabled):active {
 .auto-popover {
   margin: 0;
   padding: var(--space-2) var(--space-3);
-  background-color: color-mix(in srgb, var(--color-surface-elevated) 72%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background-color: color-mix(in srgb, var(--color-surface-elevated) 48%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   color: var(--color-text-primary);
   border: none;
   border-radius: var(--radius-popover);
@@ -1515,9 +1549,9 @@ button:not(:disabled):active {
   z-index: 20;
   padding: var(--space-3);
   inline-size: min(19rem, calc(100dvw - 2rem));
-  background-color: color-mix(in srgb, var(--color-surface-elevated) 72%, transparent);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background-color: color-mix(in srgb, var(--color-surface-elevated) 48%, transparent);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   color: var(--color-text-primary);
   border: var(--border-width) solid var(--color-border-strong);
   border-radius: var(--radius-panel);
@@ -1739,8 +1773,20 @@ button:not(:disabled):active {
   background-color: var(--color-bg);
 }
 
+.arche-shell.has-wallpaper .arche-header {
+  background-color: transparent;
+}
+
 .panel {
-  background-color: color-mix(in srgb, var(--color-panel-bg) 88%, transparent);
+  background-color: color-mix(in srgb, var(--color-panel-bg) 52%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.arche-shell.has-wallpaper .panel {
+  background-color: color-mix(in srgb, var(--color-panel-bg) 45%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
 }
 
 .panel .cm-editor,
@@ -1988,7 +2034,9 @@ button:not(:disabled):active {
   flex: 0 1 auto;
   min-inline-size: 0;
   max-inline-size: 100%;
-  background-color: #000000;
+  background-color: color-mix(in srgb, #000000 42%, transparent);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   border-radius: 999px;
   padding: 4px 8px 4px 4px;
   overflow: hidden;
@@ -2032,7 +2080,9 @@ button:not(:disabled):active {
 }
 
 .arche-tab.is-active {
-  background-color: #27272c;
+  background-color: color-mix(in srgb, #27272c 48%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-color: rgba(255, 255, 255, 0.12);
   color: #ffffff;
   transform: none;

@@ -1,11 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrandLogo } from './components/BrandLogo';
 import type { GraphicsPanelHandle } from './components/GraphicsPanel';
+import { BlueprintIsometricWallpaper } from './components/BlueprintIsometricWallpaper';
+import { ChristmasWallpaper } from './components/ChristmasWallpaper';
+import { ContourDriftWallpaper } from './components/ContourDriftWallpaper';
+import { DiwaliWallpaper } from './components/DiwaliWallpaper';
 import { FlickeringGrid } from './components/FlickeringGrid';
+import { GlassCellsWallpaper } from './components/GlassCellsWallpaper';
+import { HarmonicRibbonsWallpaper } from './components/HarmonicRibbonsWallpaper';
+import { MenorahWallpaper } from './components/MenorahWallpaper';
+import { ObsidianMeshWallpaper } from './components/ObsidianMeshWallpaper';
+import { ShaderWallpaper } from './components/ShaderWallpaper';
 import { RunPanel } from './components/RunPanel';
 import {
+  DEFAULT_WALLPAPERS,
   ExamplesMenu,
   SettingsMenu,
+  type CustomWallpaper,
   type EditorFontSize,
   type EditorLineSpacing,
 } from './components/SettingsMenu';
@@ -16,7 +27,8 @@ import { formatPythonError } from './language/errorFormatter';
 import type { ExampleProgram } from './examples';
 import {
   EpisodeScorer,
-  computeRunScore,
+  buildMechanicalDialogRow,
+  computeEditSpan,
   downloadMissLogJson,
   formatTeacherExportCsv,
   logMiss,
@@ -24,6 +36,7 @@ import {
   resolveStrictnessLevel,
   type ForgivingOutcome,
   type LineDiff,
+  type RunScoreSummary,
   type StrictnessLevel,
   type TeacherExportRow,
 } from './forgiving';
@@ -48,6 +61,8 @@ interface AppProps {
 
 const THEME_STORAGE_KEY = 'arche-color-scheme';
 const SESSION_STORAGE_KEY = 'arche-session-v1';
+const WALLPAPER_STORAGE_KEY = 'arche-wallpaper-id';
+const CUSTOM_WALLPAPER_STORAGE_KEY = 'arche-wallpaper-custom';
 const ANALYSIS_DEBOUNCE_MS = 300;
 const AUTOSAVE_DEBOUNCE_MS = 400;
 
@@ -154,6 +169,81 @@ export function App({ pack }: AppProps) {
   const [fontSize, setFontSize] = useState<EditorFontSize>(18);
   const [lineSpacing, setLineSpacing] = useState<EditorLineSpacing>(1.6);
   const [strictnessSlider, setStrictnessSlider] = useState<number>(1);
+  const [wallpaper, setWallpaper] = useState<string>(() => {
+    try {
+      return localStorage.getItem(WALLPAPER_STORAGE_KEY) || 'shader-sphere';
+    } catch {
+      return 'shader-sphere';
+    }
+  });
+  const [customWallpaper, setCustomWallpaper] = useState<CustomWallpaper | null>(() => {
+    try {
+      const raw = localStorage.getItem(CUSTOM_WALLPAPER_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as CustomWallpaper;
+        if (typeof parsed?.name === 'string' && typeof parsed?.dataUrl === 'string') {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore malformed or blocked storage.
+    }
+    return null;
+  });
+
+  const handleWallpaperChange = useCallback((id: string) => {
+    setWallpaper(id);
+    try {
+      localStorage.setItem(WALLPAPER_STORAGE_KEY, id);
+    } catch {
+      // Ignore storage write failures.
+    }
+  }, []);
+
+  const handleUploadWallpaper = useCallback((file: File) => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const next: CustomWallpaper = { name: file.name, dataUrl: reader.result };
+      setCustomWallpaper(next);
+      setWallpaper('custom');
+      try {
+        localStorage.setItem(CUSTOM_WALLPAPER_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(WALLPAPER_STORAGE_KEY, 'custom');
+      } catch {
+        // Ignore quota errors for large images; keep active for current session.
+      }
+    };
+    reader.readAsDataURL(file);
+  }, []);
+
+  const handleClearCustomWallpaper = useCallback(() => {
+    setCustomWallpaper(null);
+    setWallpaper('default');
+    try {
+      localStorage.removeItem(CUSTOM_WALLPAPER_STORAGE_KEY);
+      localStorage.setItem(WALLPAPER_STORAGE_KEY, 'default');
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  const shellStyle = useMemo<React.CSSProperties | undefined>(() => {
+    if (wallpaper === 'custom' && customWallpaper) {
+      return {
+        backgroundImage: `url("${customWallpaper.dataUrl}")`,
+        backgroundSize: 'cover',
+        backgroundPosition: 'center',
+        backgroundRepeat: 'no-repeat',
+      };
+    }
+    const preset = DEFAULT_WALLPAPERS.find((w) => w.id === wallpaper);
+    if (preset?.cssBackground) {
+      return { background: preset.cssBackground };
+    }
+    return undefined;
+  }, [wallpaper, customWallpaper]);
   // Hook for future teacher-level override; null uses the student's slider.
   const teacherStrictnessOverride: StrictnessLevel | null = null;
   const effectiveStrictness = useMemo(
@@ -172,6 +262,7 @@ export function App({ pack }: AppProps) {
   const [status, setStatus] = useState<RunStatus>('idle');
   const [outputChunks, setOutputChunks] = useState<OutputChunk[]>([]);
   const [forgivingOutcomes, setForgivingOutcomes] = useState<ForgivingOutcome[]>([]);
+  const [scoreSummary, setScoreSummary] = useState<RunScoreSummary | null>(null);
   const [hasCompletedRun, setHasCompletedRun] = useState(false);
   const [wasBlocked, setWasBlocked] = useState(false);
   const [episodeTotalsByTab, setEpisodeTotalsByTab] = useState<Record<string, number>>({});
@@ -201,9 +292,58 @@ export function App({ pack }: AppProps) {
   const activeCodeRef = useRef(activeTab.code);
   activeCodeRef.current = activeTab.code;
 
+  const runDeviations = useMemo<AnalysisDeviation[]>(() => {
+    if (!hasCompletedRun || forgivingOutcomes.length === 0) return deviations;
+    const code = activeTab.code;
+    const lines = code.split('\n');
+    const lineOffsets: number[] = [];
+    let offset = 0;
+    for (const ln of lines) {
+      lineOffsets.push(offset);
+      offset += ln.length + 1;
+    }
+    const mapped: AnalysisDeviation[] = [];
+    for (let idx = 0; idx < forgivingOutcomes.length; idx++) {
+      const o = forgivingOutcomes[idx];
+      const lineNum = o.line ?? 1;
+      const lineIdx = Math.max(0, Math.min(lines.length - 1, lineNum - 1));
+      const baseOffset = lineOffsets[lineIdx] ?? 0;
+      const lineText = lines[lineIdx] ?? '';
+      if ('diff' in o && o.diff) {
+        const span = computeEditSpan(o.diff);
+        const row = buildMechanicalDialogRow(o.diff);
+        mapped.push({
+          id: `run-${idx}-L${lineNum}`,
+          line: lineNum,
+          from: baseOffset + span.startCol,
+          to: baseOffset + span.endCol,
+          typed: row.typed,
+          understood: row.understood,
+          explanation: row.explanation,
+        });
+      } else {
+        mapped.push({
+          id: `run-${idx}-L${lineNum}`,
+          line: lineNum,
+          from: baseOffset,
+          to: baseOffset + Math.max(1, lineText.length),
+          typed: lineText.trim(),
+          understood: '',
+          explanation:
+            o.kind === 'unresolved'
+              ? o.message
+              : o.kind === 'generic_repair'
+                ? o.description
+                : (o.message ?? 'Error on this line'),
+        });
+      }
+    }
+    return mapped;
+  }, [hasCompletedRun, forgivingOutcomes, deviations, activeTab.code]);
+
   const activeDeviation = useMemo(
-    () => deviations.find((d) => d.id === selectedDeviationId) ?? deviations[0] ?? null,
-    [deviations, selectedDeviationId],
+    () => runDeviations.find((d) => d.id === selectedDeviationId) ?? runDeviations[0] ?? null,
+    [runDeviations, selectedDeviationId],
   );
 
   // Sync theme preference to <meta name="color-scheme">, data-theme, and cross-tab storage.
@@ -290,6 +430,7 @@ export function App({ pack }: AppProps) {
 
     const offForgivingEvaluation = pack.onForgivingEvaluation?.((evalSummary) => {
       setWasBlocked(!evalSummary.shouldRun);
+      setScoreSummary({ score: evalSummary.attemptScore, deductions: evalSummary.deductions });
       if (recordedRunIdsRef.current.has(evalSummary.runId)) {
         return;
       }
@@ -531,6 +672,7 @@ export function App({ pack }: AppProps) {
   const handleClearOutput = useCallback(() => {
     setOutputChunks([]);
     setForgivingOutcomes([]);
+    setScoreSummary(null);
     setHasCompletedRun(false);
     setErrorLine(null);
   }, []);
@@ -584,10 +726,7 @@ export function App({ pack }: AppProps) {
     URL.revokeObjectURL(url);
   }, [tabs]);
 
-  const scoreSummary = useMemo(
-    () => (hasCompletedRun ? computeRunScore(forgivingOutcomes) : null),
-    [hasCompletedRun, forgivingOutcomes],
-  );
+  const visibleScoreSummary = hasCompletedRun ? scoreSummary : null;
 
   const handleStop = useCallback(() => {
     if (pendingPrompt !== null) {
@@ -864,8 +1003,22 @@ export function App({ pack }: AppProps) {
   }, [writeRatio]);
 
   return (
-    <div className="arche-shell">
-      <FlickeringGrid squareSize={4} gridGap={6} color="#3f3f46" maxOpacity={0.18} flickerChance={0.1} />
+    <div
+      className={`arche-shell${wallpaper !== 'default' && wallpaper !== 'none' ? ' has-wallpaper' : ''}`}
+      style={shellStyle}
+    >
+      {wallpaper === 'shader-sphere' ? <ShaderWallpaper /> : null}
+      {wallpaper === 'obsidian-mesh' ? <ObsidianMeshWallpaper /> : null}
+      {wallpaper === 'contour-drift' ? <ContourDriftWallpaper /> : null}
+      {wallpaper === 'glass-cells' ? <GlassCellsWallpaper /> : null}
+      {wallpaper === 'harmonic-ribbons' ? <HarmonicRibbonsWallpaper /> : null}
+      {wallpaper === 'blueprint-isometric' ? <BlueprintIsometricWallpaper /> : null}
+      {wallpaper === 'christmas' ? <ChristmasWallpaper /> : null}
+      {wallpaper === 'menorah' ? <MenorahWallpaper /> : null}
+      {wallpaper === 'diwali' ? <DiwaliWallpaper /> : null}
+      {wallpaper === 'default' ? (
+        <FlickeringGrid squareSize={4} gridGap={6} color="#3f3f46" maxOpacity={0.18} flickerChance={0.1} />
+      ) : null}
       <header className="arche-header">
         <div className="arche-header-left">
           <h1 className="arche-wordmark">
@@ -991,6 +1144,11 @@ export function App({ pack }: AppProps) {
             onLineSpacingChange={setLineSpacing}
             strictness={strictnessSlider}
             onStrictnessChange={setStrictnessSlider}
+            wallpaper={wallpaper}
+            onWallpaperChange={handleWallpaperChange}
+            customWallpaper={customWallpaper}
+            onUploadWallpaper={handleUploadWallpaper}
+            onClearCustomWallpaper={handleClearCustomWallpaper}
             onExportMissLog={() => downloadMissLogJson()}
             onExportTeacherScores={handleExportTeacherScores}
           />
@@ -1011,7 +1169,7 @@ export function App({ pack }: AppProps) {
           <WriteEditor
             code={activeTab.code}
             onChange={handleCodeChange}
-            deviations={deviations}
+            deviations={runDeviations}
             onSelectDeviation={handleSelectDeviation}
             errorLine={errorLine}
             stepLine={stepLine}
@@ -1051,7 +1209,7 @@ export function App({ pack }: AppProps) {
           status={effectiveStatus}
           pendingPrompt={pendingPrompt}
           forgivingOutcomes={forgivingOutcomes}
-          scoreSummary={scoreSummary}
+          scoreSummary={visibleScoreSummary}
           episodeTotal={episodeTotalsByTab[activeTab.id] ?? 100}
           wasBlocked={wasBlocked}
           onApplyDiff={handleApplyDiff}

@@ -83,3 +83,25 @@ Date: 2026-12-10
   Added a persistent CPython AST/execution oracle (`cpythonParseCheck`,
   `cpythonRunDeterministic`) and `npm run test:corpus` to validate clean
   programs and mutated mistake cases against CPython.
+
+================================================================================
+4. ATTEMPT SCORING, REPAIR TIME BUDGET & UI INTEGRATION (2026-12-14)
+================================================================================
+- Per-Run Attempt Scoring & Time Budget (`types.ts`, `engine.ts`,
+  `genericRepair.ts`, `scoring.ts`):
+  - Added `attemptScore` (0-100, always populated even when blocked) and
+    `budgetExhausted` to `ProgramEvaluationResult`, plus `penalty` on
+    `GenericRepairOutcome` and `UnresolvedErrorOutcome`.
+  - Added `EvaluationOptions` (`repairBudgetMs` defaulting to 250 ms and `now`
+    clock override for deterministic testing of budget exhaustion).
+
+- Worker Protocol & UI Integration (`protocol.ts`, `runner.worker.ts`,
+  `LanguagePack.ts`, `PythonPack.ts`, `App.tsx`, `RunPanel.tsx`,
+  `SettingsMenu.tsx`):
+  - Added `FORGIVING_EVALUATION` worker response and `onForgivingEvaluation`
+    subscription on `LanguagePack` / `PythonPack` to surface `attemptScore`,
+    `shouldRun`, and `budgetExhausted` in the IDE UI.
+
+- Corpus Mutation Tests (`ide/scripts/corpus-mutation-test.ts`):
+  - Expanded corpus mutation test coverage for scoring, repair budget
+    exhaustion, and generic repair behavior.

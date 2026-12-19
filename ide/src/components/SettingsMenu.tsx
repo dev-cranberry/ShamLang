@@ -5,6 +5,62 @@ import type { EditorFeatureToggles } from './WriteEditor';
 export type EditorFontSize = number;
 export type EditorLineSpacing = number;
 
+export interface WallpaperOption {
+  id: string;
+  label: string;
+  /** CSS background value, or undefined for special modes ('default' / 'custom'). */
+  cssBackground?: string;
+}
+
+export const DEFAULT_WALLPAPERS: WallpaperOption[] = [
+  { id: 'shader-sphere', label: 'Shader Gradient' },
+  { id: 'obsidian-mesh', label: 'Obsidian Mesh' },
+  { id: 'contour-drift', label: 'Countour Drift' },
+  { id: 'glass-cells', label: 'Glass Cells' },
+  { id: 'harmonic-ribbons', label: 'Harmonic Ribbons' },
+  { id: 'blueprint-isometric', label: 'Blueprint Isometric' },
+  { id: 'christmas', label: 'Christmas' },
+  { id: 'menorah', label: 'Menorah' },
+  { id: 'diwali', label: 'Diwali' },
+  { id: 'default', label: 'Default Grid' },
+  { id: 'none', label: 'Solid Background' },
+  {
+    id: 'aurora',
+    label: 'Aurora',
+    cssBackground:
+      'radial-gradient(at 20% 20%, rgba(56, 189, 248, 0.28) 0px, transparent 50%), radial-gradient(at 80% 10%, rgba(168, 85, 247, 0.25) 0px, transparent 50%), radial-gradient(at 50% 90%, rgba(45, 212, 191, 0.22) 0px, transparent 55%), var(--color-bg)',
+  },
+  {
+    id: 'sunset',
+    label: 'Sunset',
+    cssBackground:
+      'linear-gradient(135deg, rgba(251, 146, 60, 0.26) 0%, rgba(244, 63, 94, 0.22) 50%, rgba(88, 28, 135, 0.28) 100%), var(--color-bg)',
+  },
+  {
+    id: 'ocean',
+    label: 'Ocean',
+    cssBackground:
+      'linear-gradient(160deg, rgba(14, 165, 233, 0.26) 0%, rgba(37, 99, 235, 0.22) 55%, rgba(15, 23, 42, 0.35) 100%), var(--color-bg)',
+  },
+  {
+    id: 'forest',
+    label: 'Forest',
+    cssBackground:
+      'linear-gradient(145deg, rgba(34, 197, 94, 0.22) 0%, rgba(16, 185, 129, 0.18) 50%, rgba(15, 118, 110, 0.28) 100%), var(--color-bg)',
+  },
+  {
+    id: 'midnight',
+    label: 'Midnight',
+    cssBackground:
+      'radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.25) 0%, transparent 60%), var(--color-bg)',
+  },
+];
+
+export interface CustomWallpaper {
+  name: string;
+  dataUrl: string;
+}
+
 interface SettingsMenuProps {
   features: EditorFeatureToggles;
   onToggleFeature: (key: keyof EditorFeatureToggles) => void;
@@ -14,6 +70,11 @@ interface SettingsMenuProps {
   onLineSpacingChange: (spacing: EditorLineSpacing) => void;
   strictness: number;
   onStrictnessChange: (value: number) => void;
+  wallpaper: string;
+  onWallpaperChange: (id: string) => void;
+  customWallpaper: CustomWallpaper | null;
+  onUploadWallpaper: (file: File) => void;
+  onClearCustomWallpaper: () => void;
   onExportMissLog?: () => void;
   onExportTeacherScores?: () => void;
 }
@@ -62,12 +123,19 @@ export function SettingsMenu({
   onLineSpacingChange,
   strictness,
   onStrictnessChange,
+  wallpaper,
+  onWallpaperChange,
+  customWallpaper,
+  onUploadWallpaper,
+  onClearCustomWallpaper,
   onExportMissLog,
   onExportTeacherScores,
 }: SettingsMenuProps) {
   const popoverId = useId();
+  const wallpaperSelectId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
+  const wallpaperInputRef = useRef<HTMLInputElement | null>(null);
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
@@ -145,6 +213,66 @@ export function SettingsMenu({
             step={1}
             value={strictness}
             onChange={onStrictnessChange}
+          />
+        </div>
+
+        <div className="settings-control-group">
+          <label htmlFor={wallpaperSelectId} className="settings-sub-label">
+            Wallpaper
+          </label>
+          <select
+            id={wallpaperSelectId}
+            className="settings-select"
+            value={wallpaper}
+            onChange={(e) => {
+              if (e.target.value === '__upload__') {
+                wallpaperInputRef.current?.click();
+                return;
+              }
+              onWallpaperChange(e.target.value);
+            }}
+          >
+            {DEFAULT_WALLPAPERS.map((wp) => (
+              <option key={wp.id} value={wp.id}>
+                {wp.label}
+              </option>
+            ))}
+            {customWallpaper ? (
+              <option value="custom">Custom: {customWallpaper.name}</option>
+            ) : null}
+            <option value="__upload__">Upload image...</option>
+          </select>
+          <div className="settings-wallpaper-actions">
+            <button
+              type="button"
+              className="settings-example-btn"
+              onClick={() => wallpaperInputRef.current?.click()}
+            >
+              Upload Wallpaper
+            </button>
+            {customWallpaper ? (
+              <button
+                type="button"
+                className="settings-example-btn"
+                onClick={onClearCustomWallpaper}
+                aria-label="Remove custom wallpaper"
+              >
+                Remove
+              </button>
+            ) : null}
+          </div>
+          <input
+            ref={wallpaperInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) {
+                onUploadWallpaper(file);
+                e.target.value = '';
+              }
+            }}
           />
         </div>
 

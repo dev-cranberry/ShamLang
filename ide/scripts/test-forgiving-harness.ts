@@ -3,9 +3,15 @@ import {
   loadErrorDirectory,
   type ErrorDirectoryRecord,
 } from '../src/forgiving/index.ts';
-import { cpythonParseCheck } from './cpythonOracle.ts';
+import {
+  initPyodideOracle,
+  pyodideParseCheck,
+  pyodideRunDeterministic,
+} from './pyodideOracle.ts';
 
-function main(): void {
+async function main(): Promise<void> {
+  const pyVer = await initPyodideOracle();
+  console.log(`Primary oracle: Pyodide ${pyVer}`);
   const { records } = loadErrorDirectory();
   const engine = new ForgivingEngine(records);
 
@@ -27,12 +33,24 @@ function main(): void {
       continue;
     }
 
-    const res = engine.evaluateProgram(record.wrong_example, cpythonParseCheck, 'standard');
-    const rightRes = engine.evaluateProgram(record.right_example, cpythonParseCheck, 'standard');
+    const res = engine.evaluateProgram(record.wrong_example, pyodideParseCheck, 'standard');
+    const rightRes = engine.evaluateProgram(record.right_example, pyodideParseCheck, 'standard');
 
     const matchedIds = res.outcomes
       .filter((o) => o.kind === 'directory_match')
       .map((o) => o.record.id);
+
+    // Execute through real run path (mocked input(), Pyodide 3.14.2) when code parses
+    if (res.shouldRun && res.finalCode && !matchedIds.includes(record.id)) {
+      const execRes = pyodideRunDeterministic(res.finalCode);
+      if (!execRes.ok && execRes.error) {
+        const rtOut = engine.evaluateRuntimeError(res.finalCode, execRes.error);
+        if (rtOut.kind === 'directory_match') {
+          matchedIds.push(rtOut.record.id);
+        }
+      }
+    }
+
     const got =
       matchedIds.length > 0
         ? matchedIds.join(', ')
@@ -41,7 +59,7 @@ function main(): void {
     const rightHasDeviation = rightRes.outcomes.length > 0;
     if (matchedIds.includes(record.id) && !rightHasDeviation) {
       tableRows.push({ id: record.id, expected: record.id, got, status: 'PASS' });
-    } else if (res.outcomes.length === 0) {
+    } else if (res.outcomes.length === 0 && matchedIds.length === 0) {
       tableRows.push({ id: record.id, expected: record.id, got, status: 'UNREACHABLE' });
     } else {
       tableRows.push({
@@ -57,7 +75,7 @@ function main(): void {
   const failCount = tableRows.filter((r) => r.status === 'FAIL').length;
   const unreachableCount = tableRows.filter((r) => r.status === 'UNREACHABLE').length;
 
-  console.log('\n=== Directory Coverage Table (CPython 3.12 ast.parse) ===');
+  console.log('\n=== Directory Coverage Table (Pyodide 3.14.2 ast.parse) ===');
   console.log(`Total: ${tableRows.length} | PASS: ${passCount} | FAIL: ${failCount} | UNREACHABLE: ${unreachableCount}`);
   console.log('id | expected | got | status');
   for (const row of tableRows) {
@@ -85,4 +103,4 @@ function main(): void {
   }
 }
 
-main();
+void main();

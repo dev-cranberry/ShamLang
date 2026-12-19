@@ -9,6 +9,10 @@ import {
 import type { OutputChunk, RunStatus } from '../language/LanguagePack';
 import { formatPythonError } from '../language/errorFormatter';
 import type { ForgivingOutcome, LineDiff } from '../forgiving/types';
+import {
+  SHOW_DIRECTORY_EXPLANATIONS,
+  buildMechanicalDialogRow,
+} from '../forgiving/fixType';
 import type { RunScoreSummary } from '../forgiving/scoring';
 import type { CallFrameSnapshot } from '../workers/protocol';
 import { GraphicsPanel, type GraphicsPanelHandle } from './GraphicsPanel';
@@ -71,7 +75,7 @@ export function RunPanel({
   scoreSummary = null,
   episodeTotal = 100,
   wasBlocked = false,
-  onApplyDiff,
+  onApplyDiff: _onApplyDiff,
 }: RunPanelProps) {
   const [inputValue, setInputValue] = useState('');
   const [copied, setCopied] = useState(false);
@@ -284,13 +288,13 @@ export function RunPanel({
                 </span>
               ),
             )}
-            {forgivingOutcomes.map((outcome, idx) => (
-              <ForgivingOutcomeCard
-                key={idx}
-                outcome={outcome}
-                onApplyDiff={onApplyDiff}
-              />
-            ))}
+            {forgivingOutcomes.map((outcome, idx) =>
+              outcome.kind === 'unresolved' ? (
+                <div key={idx} className="forgiving-card forgiving-card-refuse">
+                  <p className="forgiving-card-explain">{outcome.message}</p>
+                </div>
+              ) : null,
+            )}
             {scoreSummary && status === 'idle' ? (
               <RunScoreCard
                 summary={scoreSummary}
@@ -422,86 +426,9 @@ function StderrChunkItem({ text }: { text: string }) {
   );
 }
 
-function ForgivingOutcomeCard({
-  outcome,
-  onApplyDiff,
-}: {
-  outcome: ForgivingOutcome;
-  onApplyDiff?: (diff: LineDiff, runAfterApply: boolean) => void;
-}) {
-  if (outcome.kind === 'directory_match') {
-    if (outcome.decision === 'accept') {
-      return null;
-    }
-
-    const isRefuse = outcome.decision === 'refuse';
-    return (
-      <div className={`forgiving-card forgiving-card-${outcome.decision}`}>
-        <div className="forgiving-card-header">
-          <span className="forgiving-line-tag">Line {outcome.line}</span>
-          <span className="forgiving-card-title">{outcome.record.title}</span>
-        </div>
-        {outcome.message ? (
-          <p className="forgiving-card-explain">{outcome.message}</p>
-        ) : null}
-        {outcome.diff ? (
-          <DiffBlock
-            diff={outcome.diff}
-            buttonLabel="Apply fix"
-            onApply={onApplyDiff ? () => onApplyDiff(outcome.diff!, isRefuse) : undefined}
-          />
-        ) : null}
-      </div>
-    );
-  }
-
-  if (outcome.kind === 'generic_repair') {
-    return (
-      <div className="forgiving-card forgiving-card-repair">
-        <div className="forgiving-card-header">
-          <span className="forgiving-line-tag">Line {outcome.line}</span>
-          <span className="forgiving-card-title">{outcome.promptTitle}</span>
-        </div>
-        <p className="forgiving-card-explain">{outcome.description}</p>
-        <DiffBlock
-          diff={outcome.diff}
-          buttonLabel="Apply & Run"
-          onApply={onApplyDiff ? () => onApplyDiff(outcome.diff, true) : undefined}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="forgiving-card forgiving-card-refuse">
-      <p className="forgiving-card-explain">{outcome.message}</p>
-    </div>
-  );
-}
-
-function DiffBlock({
-  diff,
-  buttonLabel,
-  onApply,
-}: {
-  diff: LineDiff;
-  buttonLabel: string;
-  onApply?: () => void;
-}) {
-  return (
-    <div className="forgiving-diff">
-      <div className="forgiving-diff-lines">
-        <code className="forgiving-diff-before">- {diff.before}</code>
-        <code className="forgiving-diff-after">+ {diff.after}</code>
-      </div>
-      {onApply ? (
-        <button type="button" className="forgiving-apply-btn" onClick={onApply}>
-          {buttonLabel}
-        </button>
-      ) : null}
-    </div>
-  );
-}
+// Repair dialog is rendered solely on the editor side; output panel shows block message + score only.
+void SHOW_DIRECTORY_EXPLANATIONS;
+void buildMechanicalDialogRow;
 
 function RunScoreCard({
   summary,

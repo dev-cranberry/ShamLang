@@ -417,6 +417,12 @@ _arche_run_step
 `) as (code: string, ns: PyodideDict) => void;
 
     pyodide = instance;
+    try {
+      const pyVer = instance.runPython('import sys; sys.version');
+      console.info(`[Pyodide ${PYODIDE_VERSION}] sys.version:`, pyVer);
+    } catch {
+      // Read-only version log; non-fatal.
+    }
     post({ type: 'READY', languageId });
   } catch (err) {
     post({
@@ -460,6 +466,7 @@ function executePython(
     runId,
     shouldRun: evaluation.shouldRun,
     attemptScore: evaluation.attemptScore,
+    deductions: evaluation.deductions,
     budgetExhausted: evaluation.budgetExhausted,
   });
   if (!evaluation.shouldRun || !evaluation.finalCode) {

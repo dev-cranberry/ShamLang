@@ -45,23 +45,20 @@ function validateLevelPolicy(
 
   const record = entry as Record<string, unknown>;
   const decision = typeof record.decision === 'string' ? record.decision.trim() : '';
-  const penalty = typeof record.penalty === 'number' ? record.penalty : Number(record.penalty);
 
   if (!VALID_DECISIONS.has(decision)) {
     reasons.push(`invalid ${level}.decision "${String(record.decision ?? '')}"`);
-  }
-  if (!Number.isFinite(penalty) || penalty < 0) {
-    reasons.push(`invalid ${level}.penalty "${String(record.penalty ?? '')}"`);
-  }
-
-  if (!VALID_DECISIONS.has(decision) || !Number.isFinite(penalty) || penalty < 0) {
     return null;
   }
 
-  return {
-    decision: decision as Decision,
-    penalty,
-  };
+  const hasPenalty = record.penalty !== undefined;
+  const penalty = hasPenalty ? Number(record.penalty) : undefined;
+  if (hasPenalty && (!Number.isFinite(penalty) || (penalty ?? -1) < 0)) {
+    reasons.push(`invalid ${level}.penalty "${String(record.penalty ?? '')}"`);
+    return null;
+  }
+
+  return hasPenalty ? { decision: decision as Decision, penalty } : { decision: decision as Decision };
 }
 
 function validateRecord(
@@ -122,15 +119,24 @@ function validateRecord(
     };
   }
 
+  const topPenalty =
+    typeof obj.penalty === 'number' && Number.isFinite(obj.penalty) && obj.penalty >= 0
+      ? obj.penalty
+      : undefined;
+
   return {
     record: {
       id: rawId,
       status: String(obj.status).trim(),
+      ...(typeof obj.track === 'string'
+        ? { track: obj.track as ErrorDirectoryRecord['track'] }
+        : {}),
       category: String(obj.category).trim(),
       title: String(obj.title).trim(),
       detect_type: detectType as DetectType,
       detect_match: String(obj.detect_match),
       interpretation: String(obj.interpretation).trim(),
+      ...(topPenalty !== undefined ? { penalty: topPenalty } : {}),
       levels: validatedLevels,
       explain: String(obj.explain).trim(),
       wrong_example: typeof obj.wrong_example === 'string' ? obj.wrong_example : '',

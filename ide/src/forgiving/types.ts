@@ -6,17 +6,19 @@ export type DetectType = 'regex' | 'token_pattern' | 'syntax_error_message';
 
 export interface LevelPolicy {
   decision: Decision;
-  penalty: number;
+  penalty?: number;
 }
 
 export interface ErrorDirectoryRecord {
   id: string;
   status: string;
+  track?: 'syntax' | 'static' | 'suspicious' | 'runtime';
   category: string;
   title: string;
   detect_type: DetectType;
   detect_match: string;
   interpretation: string;
+  penalty?: number;
   levels: Record<StrictnessLevel, LevelPolicy>;
   explain: string;
   wrong_example: string;
@@ -120,8 +122,14 @@ export interface ProgramEvaluationResult {
   shouldRun: boolean;
   stoppedReason: 'parsed' | 'refuse' | 'generic_repair' | 'unresolved' | 'max_repairs' | null;
   summaryMessage: string | null;
-  /** Score for this single Run attempt (0-100), always populated even when blocked. */
+  /** Score for this single Run attempt (0-100), solely populated by finalize(). */
   attemptScore: number;
+  /** Episode score (0-100), solely populated by finalize(). */
+  episodeTotal: number;
+  /** Deductions breakdown produced solely by finalize(). */
+  deductions: Array<{ title: string; points: number; line: number; exemptFromCap?: boolean }>;
   /** True if repair search stopped due to time budget exhaustion rather than exhausting candidates. */
   budgetExhausted: boolean;
+  /** Structured JSON run trace produced solely by finalize(). */
+  trace: import('./verifier').RunTrace;
 }

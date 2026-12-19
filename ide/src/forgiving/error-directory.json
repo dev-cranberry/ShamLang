@@ -7,18 +7,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(if|elif|else|for|while|def|class)\\b[^:#\\n]+$",
     "interpretation": "Insert a missing ':' at the end of the block header line before parsing the indented code block.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In Python, lines starting with if, elif, else, for, while, or def must end with a colon (:). Think of the colon like saying 'here comes the next set of instructions!'",
@@ -34,18 +32,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "\\( was never closed|\\[ was never closed|\\{ was never closed|unexpected EOF while parsing",
     "interpretation": "Infer and append the matching closing delimiter ')', ']', or '}' at the end of the expression when unambiguous.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Brackets and parentheses always work in pairs. Whenever you open one with (, [, or {, Python expects you to close it with ), ], or } so it knows where that part finishes.",
@@ -61,18 +57,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "unterminated string literal|EOL while scanning string literal",
     "interpretation": "Do not silently auto-close strings because the intended endpoint is ambiguous; flag the line so the student closes the quote.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Text in Python (called a string) needs matching quotation marks at both the start and the end. Without the closing quote, Python keeps reading the rest of your code as text!",
@@ -88,18 +82,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "IndentationError: (unexpected indent|unindent does not match|expected an indented block)",
     "interpretation": "Normalise block indentation to standard 4-space steps aligned with the parent block header.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python uses spaces at the start of a line to group code together. Keep lines inside the same block lined up neatly (usually 4 spaces), and don't indent a line without a reason.",
@@ -115,18 +107,16 @@
     "detect_type": "token_pattern",
     "detect_match": "(IF|ELIF|WHILE) NAME OP('=') (NUMBER|STRING|NAME)",
     "interpretation": "Convert single '=' inside an if, elif, or while condition into the equality comparison operator '=='.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "A single equals sign (=) stores a value in a variable, while a double equals sign (==) checks if two things are equal. Inside an if or while test, always use ==.",
@@ -142,18 +132,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*print\\s+(?!\\()(?:\\\"|\\'|[A-Za-z0-9_])",
     "interpretation": "Wrap the expression(s) following 'print' in parentheses to form a valid Python 3 print() call.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In modern Python (Python 3), print is a function, so whatever you want to display on screen must go inside round brackets: print(...).",
@@ -163,24 +151,22 @@
   },
   {
     "id": "PY-KEYWORDS-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Capital letters in keywords (If, While, Print)",
     "detect_type": "token_pattern",
     "detect_match": "NAME in {'If','Else','Elif','For','While','Def','Return','Print','true','false','none'}",
     "interpretation": "Normalise keyword casing to lowercase (or title case for True, False, and None).",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python is case-sensitive, meaning uppercase and lowercase letters count as different words. Keywords like if, while, for, and print must be written in all lowercase (only True, False, and None start with a capital letter).",
@@ -196,18 +182,16 @@
     "detect_type": "regex",
     "detect_match": "[\\u201c\\u201d\\u2018\\u2019]",
     "interpretation": "Replace curly typographic quotes (“ ” ‘ ’) used as string delimiters with standard straight quotes (\" or ').",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Copying code from documents or websites often turns straight quotes (\" \") into curly 'smart' quotes (“ ”). Python only recognises plain straight quotes from your keyboard.",
@@ -223,18 +207,16 @@
     "detect_type": "token_pattern",
     "detect_match": "NAME with edit_distance <= 2 to Python keyword or builtin 'print'",
     "interpretation": "Substitute the closest matching Python keyword or built-in name when the intended word is unambiguous.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Computers follow instructions literally and can't guess typos on their own. Double-check the spelling of Python commands like print, while, return, and True.",
@@ -250,18 +232,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*else\\s+if\\b",
     "interpretation": "Replace 'else if' at the start of a conditional clause with Python's 'elif' keyword.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Some programming languages use 'else if', but Python shortens it into a single word: elif. Use elif whenever you want to check another condition after an if.",
@@ -277,18 +257,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid decimal literal",
     "interpretation": "Prefix leading digits in an identifier with an underscore (e.g. '_1st_place') or move digits to the end.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "In Python, variable names can contain numbers, but they cannot start with a digit. Start the name with a letter or an underscore instead, like player1.",
@@ -298,24 +276,22 @@
   },
   {
     "id": "PY-NAMING-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "naming",
     "title": "Spaces inside a variable name",
     "detect_type": "token_pattern",
     "detect_match": "NAME NAME OP('=')",
     "interpretation": "Join adjacent identifier tokens before '=' with an underscore ('_') to form a single snake_case variable name.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Variable names must be a single unbroken word with no spaces. Whenever you want two words in a variable name, join them with an underscore (_), like high_score.",
@@ -331,18 +307,16 @@
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('-') NAME OP('=')",
     "interpretation": "Replace hyphens between identifier tokens on the left-hand side of an assignment with underscores.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python reads a dash (-) as a minus sign for subtraction, not as part of a name. Use an underscore (_) instead of a dash in variable names.",
@@ -352,24 +326,22 @@
   },
   {
     "id": "PY-NAMING-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "naming",
     "title": "Using a reserved Python keyword as a variable name",
     "detect_type": "token_pattern",
     "detect_match": "KEYWORD OP('=')",
     "interpretation": "Rename the reserved keyword target to a safe suffixed variable name (e.g. 'class_name' or 'for_val') when unambiguous.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Words like class, for, from, and pass have special jobs built into Python, so you cannot use them as variable names. Pick a slightly more descriptive name like class_name instead.",
@@ -380,23 +352,22 @@
   {
     "id": "PY-OTHER-001",
     "status": "tested",
+    "track": "suspicious",
     "category": "other",
     "title": "Missing comma between items in a list or tuple",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid syntax\\. Perhaps you forgot a comma\\?",
     "interpretation": "Insert a separating comma ',' between adjacent literal or identifier elements inside list or tuple brackets.",
+    "penalty": 0,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "When you put multiple items inside a list [ ] or tuple ( ), you need a comma between every item. Without a comma, Python thinks two separate items were glued together by mistake.",
@@ -406,24 +377,22 @@
   },
   {
     "id": "PY-OTHER-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Trailing semicolons at the end of lines",
     "detect_type": "regex",
     "detect_match": "^[^#\\n]+;\\s*(?:#.*)?$",
     "interpretation": "Strip unnecessary trailing semicolons at the end of single-statement lines.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       }
     },
     "explain": "Languages like C++ and Java require a semicolon (;) at the end of every line, but Python uses new lines instead. You can leave out the semicolon to keep your Python code clean.",
@@ -439,18 +408,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*//.*$",
     "interpretation": "Convert full-line '//' comments into Python '#' comments before parsing.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In Python, comments start with a hash symbol (#), not double slashes (//). Python uses // for whole-number division instead!",
@@ -460,24 +427,22 @@
   },
   {
     "id": "PY-OTHER-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Missing f prefix on a formatted string (f-string)",
     "detect_type": "regex",
     "detect_match": "(?<![fFrRbBuU])([\\\"'])(?:(?!\\1).)*\\{[A-Za-z_][A-Za-z0-9_]*\\}(?:(?!\\1).)*\\1",
     "interpretation": "Prepend 'f' to string literals containing '{identifier}' when that identifier exists in local scope.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "If you want Python to plug a variable's value inside curly braces { } in your text, put the letter f right before the opening quote, like f\"Hello {name}\".",
@@ -487,24 +452,22 @@
   },
   {
     "id": "PY-OTHER-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Accidental trailing comma turning a value into a tuple",
     "detect_type": "regex",
     "detect_match": "^\\s*[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*[^,\\[\\(\\{#\\n]+,\\s*(?:#.*)?$",
     "interpretation": "Flag trailing comma on single-value assignment so the student knows it creates a 1-item tuple rather than a plain value.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Putting a stray comma at the end of a line like score = 10, turns score into a tuple (10,) instead of a plain number. Remove the trailing comma unless you really want a tuple.",
@@ -514,24 +477,22 @@
   },
   {
     "id": "PY-OPERATORS-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using &&, ||, or ! instead of and, or, not",
     "detect_type": "regex",
     "detect_match": "(&&|\\|\\||!(?!=))",
     "interpretation": "Translate C-style logical operators '&&', '||', and '!' outside strings into Python's 'and', 'or', and 'not'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python uses plain English words—and, or, and not—to combine conditions instead of symbols like &&, ||, or !. That makes Python code read almost like a sentence.",
@@ -541,24 +502,22 @@
   },
   {
     "id": "PY-OPERATORS-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using ^ for powers instead of **",
     "detect_type": "token_pattern",
     "detect_match": "(NUMBER|NAME) OP('^') NUMBER",
     "interpretation": "Warn or rewrite '^' to '**' in arithmetic power expressions when bitwise XOR is unintended.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "In maths, ^ often means 'to the power of', so 2 ^ 3 looks like 8. In Python, ^ does a bitwise XOR instead—always use two stars (**) for exponents, like 2 ** 3.",
@@ -568,24 +527,22 @@
   },
   {
     "id": "PY-OPERATORS-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Implicit multiplication without * (e.g. 2x or 3(a + b))",
     "detect_type": "token_pattern",
     "detect_match": "NUMBER (NAME|OP('('))",
     "interpretation": "Insert explicit multiplication operator '*' between a numeric literal and an identifier or opening parenthesis.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In maths class you can write 2x or 3(x + 1), but Python needs you to write the multiplication star (*) every single time: 2 * x or 3 * (x + 1).",
@@ -595,24 +552,22 @@
   },
   {
     "id": "PY-OPERATORS-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using ++ or -- to add or subtract 1",
     "detect_type": "regex",
     "detect_match": "\\b[A-Za-z_][A-Za-z0-9_]*\\s*(\\+\\+|--)",
     "interpretation": "Rewrite postfix 'var++' to 'var += 1' and 'var--' to 'var -= 1'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python does not have ++ or -- shortcuts to increase or decrease a number by 1. Use += 1 to add 1, or -= 1 to subtract 1.",
@@ -622,24 +577,22 @@
   },
   {
     "id": "PY-BRACKETS-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "brackets",
     "title": "Mismatched bracket types (e.g. opening ( and closing ])",
     "detect_type": "syntax_error_message",
     "detect_match": "closing parenthesis '[\\]\\)\\}]' does not match opening parenthesis '[\\[\\(\\{]'",
     "interpretation": "Replace the mismatched closing delimiter with the corresponding closing bracket matching the innermost open bracket.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Every opening bracket must close with the exact same shape: ( closes with ), [ closes with ], and { closes with }. Mixing shapes confuses Python.",
@@ -649,24 +602,22 @@
   },
   {
     "id": "PY-BRACKETS-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "brackets",
     "title": "Using round brackets () instead of square brackets [] for list indexing",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('(') NUMBER OP(')')",
     "interpretation": "Convert indexing call 'seq(idx)' to subscript 'seq[idx]' when 'seq' is a known list, tuple, or string.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Round brackets ( ) are used to call functions, whereas square brackets [ ] are used to pick an item from a list or string by its position, like fruits[0].",
@@ -676,24 +627,22 @@
   },
   {
     "id": "PY-QUOTES-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Mismatched opening and closing quote types (\"text')",
     "detect_type": "regex",
     "detect_match": "(\\\"[^\\\"\\n]*'|'[^'\\n]*\\\")",
     "interpretation": "Flag mismatched string quote delimiters so the student closes the string with the same quote style it started with.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "You can use either single quotes (' ') or double quotes (\" \") for text in Python, but both ends must match. If you start with \", you must also end with \".",
@@ -703,24 +652,22 @@
   },
   {
     "id": "PY-QUOTES-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Unescaped apostrophe inside a single-quoted string",
     "detect_type": "regex",
     "detect_match": "'[A-Za-z]+'[A-Za-z]+'",
     "interpretation": "Switch outer single quotes to double quotes (or escape the inner apostrophe as \\') so the contraction stays inside the string.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "If your text contains an apostrophe—like It's or don't—Python thinks that apostrophe ends the string early! Wrap the whole sentence in double quotes \" \" instead.",
@@ -736,18 +683,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "IndentationError: expected an indented block",
     "interpretation": "Indent the immediate following statement by 4 spaces if it belongs under the header, or prompt the student to add a body.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Whenever a line ends with a colon (:), the very next line must be pushed to the right with 4 spaces so Python knows what belongs inside that block.",
@@ -763,18 +708,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(?!if|elif|else|for|while|def|class|try|except|finally|with)[A-Za-z_][^#\\n]*:\\s*(?:#.*)?$",
     "interpretation": "Remove the trailing colon from non-block statements such as assignments or function calls.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Only block-starting lines like if, for, while, and def end with a colon (:). Normal lines like setting a variable or calling print() should not have a colon at the end.",
@@ -790,18 +733,16 @@
     "detect_type": "token_pattern",
     "detect_match": "NAME(edit_distance <= 2 to {'input','len','range','int','str','float','list','type'}) OP('(')",
     "interpretation": "Replace the misspelled built-in call with the closest standard Python built-in function.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Built-in functions like input(), len(), range(), and int() must be spelled accurately. A small typo like inpt() makes Python think you are calling a function that doesn't exist.",
@@ -811,24 +752,22 @@
   },
   {
     "id": "PY-COLON-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Missing colon between key and value in a dictionary",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid syntax\\. Perhaps you forgot a comma\\?",
     "interpretation": "Insert a missing ':' between a string or literal key and its value inside curly braces '{ ... }'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In a Python dictionary { }, each key and its value must be separated by a colon (:), like \"pam\": 30. Without the colon, Python doesn't know where the key ends and the value begins.",
@@ -838,24 +777,22 @@
   },
   {
     "id": "PY-INDENTATION-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "indentation",
     "title": "Mixing tabs and spaces in indentation",
     "detect_type": "syntax_error_message",
     "detect_match": "TabError: inconsistent use of tabs and spaces in indentation",
     "interpretation": "Convert all leading tab characters into 4 spaces so block indentation is uniform.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Tabs and spaces may look identical on screen, but Python treats them differently. Stick to 4 spaces for every level of indentation and avoid mixing tabs with spaces.",
@@ -871,18 +808,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "NameError: name '[A-Za-z_][A-Za-z0-9_]*' is not defined",
     "interpretation": "Flag the undefined identifier and suggest the closest defined variable in scope or remind the student to assign it first.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python reads your code from top to bottom, so you must create a variable with = before you try to print or use it. Also check that you spelt the variable's name the exact same way!",
@@ -898,18 +833,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "UnboundLocalError: (cannot access local variable|local variable) '[A-Za-z_][A-Za-z0-9_]*'",
     "interpretation": "Flag local variable shadowing inside the function and suggest passing it as a parameter or declaring 'global'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "When you assign to a variable inside a function, Python treats it as a brand-new local variable—even if a variable with the same name exists outside. Pass the value into the function as an argument instead.",
@@ -925,18 +858,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: (can only concatenate str \\(not \\\"int\\\"\\) to str|unsupported operand type\\(s\\) for)",
     "interpretation": "Auto-convert numeric operands with str() during string '+' concatenation in Gentle mode, or flag incompatible operand types.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python won't let you glue a number directly onto text with + or divide text by a number. Convert the number using str() first, or use an f-string like f\"Age: {age}\".",
@@ -952,18 +883,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "ValueError: (invalid literal for int\\(\\)|could not convert string to float)",
     "interpretation": "Catch invalid numeric string conversion and prompt the student to pass digits like '42' instead of words like 'forty-two'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "int() can turn a number written in quotes like \"42\" into a real integer, but it cannot understand English words like \"forty-two\". Make sure the text only contains digits.",
@@ -979,18 +908,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "ZeroDivisionError: (division by zero|integer modulo by zero)",
     "interpretation": "Halt division when the divisor evaluates to 0 and guide the student to check 'if divisor != 0:' first.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Just like in maths class, dividing any number by zero is impossible in Python. Always check that your bottom number (divisor) is not 0 before dividing.",
@@ -1006,18 +933,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "IndexError: (list|tuple|string) index out of range",
     "interpretation": "Explain 0-based indexing bounds (0 to len(seq) - 1) when an index exceeds the sequence length.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python starts counting list positions at 0, not 1! A list with 3 items only has positions 0, 1, and 2—asking for position 3 or 4 goes past the end of the list.",
@@ -1033,18 +958,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "KeyError:",
     "interpretation": "Suggest checking key existence with 'in' or using dict.get(key, default) instead of direct bracket lookup.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "When you look up a key in a dictionary using scores[\"Leo\"], Python raises a KeyError if \"Leo\" isn't in there. Use scores.get(\"Leo\", 0) to safely return a default value instead.",
@@ -1060,18 +983,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "AttributeError: '[A-Za-z_]+' object has no attribute '[A-Za-z_]+'",
     "interpretation": "Flag unsupported method calls on a data type (such as .append() on a string or integer) and suggest the matching method.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Different data types come with different built-in tools (methods). For example, .append() works on lists [ ], not on strings or numbers.",
@@ -1087,18 +1008,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: object of type '(int|float|bool)' has no len\\(\\)|'(int|float)' object is not iterable",
     "interpretation": "Suggest wrapping the integer in range() for loops or converting to str() if counting digits.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "len() and for-loops only work on collections like strings, lists, or range(). If you want to loop 5 times, write for i in range(5): instead of for i in 5:.",
@@ -1114,18 +1033,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "ModuleNotFoundError: No module named '[A-Za-z0-9_\\.]+'",
     "interpretation": "Check standard library module names for near-match typos (e.g. 'maths' -> 'math', 'randm' -> 'random').",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python couldn't find the library you tried to import. Double-check the module's exact spelling (for example, it is math, not maths) or make sure it is installed.",
@@ -1141,18 +1058,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "FileNotFoundError: \\[Errno 2\\] No such file or directory",
     "interpretation": "Alert the student that the target filename was not found in the working directory and remind them to check spelling and extension.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python looked for that file in your project folder and couldn't find it. Check that the file name and extension (like .txt or .csv) are spelt accurately and saved in the right folder.",
@@ -1162,24 +1077,22 @@
   },
   {
     "id": "PY-OTHER-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Mutable default argument in function definition",
     "detect_type": "token_pattern",
     "detect_match": "DEF NAME OP('(') ... OP('=') (OP('[') OP(']') | OP('{') OP('}'))",
     "interpretation": "Flag mutable default parameter ('[]' or '{}') and suggest defaulting to 'None' and initialising inside the function body.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Default parameter values in Python are evaluated once when the function is defined, not each time it is called. Using a mutable list [] or dict {} as a default causes state to persist across calls; use None as the default and instantiate inside the function.",
@@ -1189,24 +1102,22 @@
   },
   {
     "id": "PY-OTHER-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Late-binding closure variable capture inside a loop",
     "detect_type": "token_pattern",
     "detect_match": "(FOR|WHILE) NAME ... (LAMBDA|DEF) referencing loop NAME without default binding",
     "interpretation": "Bind the loop variable via a default argument (e.g. 'lambda x, i=i: ...') or warn about late closure lookup.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Closures inside loops look up the loop variable's value when the inner function is called, not when it is created, so every function sees the final loop value. Capture the current value explicitly using a default parameter such as i=i.",
@@ -1216,24 +1127,22 @@
   },
   {
     "id": "PY-OPERATORS-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using 'is' instead of '==' for value equality comparison",
     "detect_type": "token_pattern",
     "detect_match": "(NAME|STRING|NUMBER) KEYWORD('is') (STRING|NUMBER)",
     "interpretation": "Replace identity check 'is' / 'is not' with value equality '==' / '!=' when comparing against literals other than None, True, or False.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "The 'is' operator tests object identity (whether two references point to the exact same memory address), whereas '==' tests value equality. Relying on 'is' for strings or integers larger than CPython's small-int cache (-5 to 256) fails unpredictably.",
@@ -1243,24 +1152,22 @@
   },
   {
     "id": "PY-OTHER-013",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Mutating a list while iterating directly over it",
     "detect_type": "token_pattern",
     "detect_match": "FOR NAME KEYWORD('in') TARGET ... TARGET DOT (remove|pop|append|insert|clear)",
     "interpretation": "Iterate over a shallow slice copy ('items[:]') or rewrite as a list comprehension so elements are not skipped.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Removing or inserting items in a list while iterating over it shifts internal indices and causes the iterator to skip subsequent elements. Iterate over a shallow copy (items[:]) or filter with a list comprehension instead.",
@@ -1270,24 +1177,22 @@
   },
   {
     "id": "PY-OTHER-014",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Nested list replication creating shared inner references ([[0]*n]*m)",
     "detect_type": "token_pattern",
     "detect_match": "OP('[') ... OP(']') OP('*') (NUMBER|NAME)",
     "interpretation": "Replace outer list multiplication of a mutable list with a list comprehension ('[[0] * cols for _ in range(rows)]').",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Multiplying a list containing mutable sublists duplicates references to the exact same inner list object rather than cloning it. Modifying grid[0][0] will mutate every row simultaneously; use a list comprehension to allocate distinct sublists.",
@@ -1303,18 +1208,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: (non-default argument follows default argument|parameter without a default follows parameter with a default)",
     "interpretation": "Reorder function parameters so all positional parameters without defaults precede parameters with default values.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "In Python function signatures, required parameters without default values must appear before any parameters that specify defaults, unless separated by '*' as keyword-only arguments.",
@@ -1330,18 +1233,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: positional argument follows keyword argument",
     "interpretation": "Move positional arguments ahead of keyword arguments in the function call.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Once you pass a keyword argument (key=value) in a function call, every argument after it must also be passed by keyword—or positional arguments must be moved before it.",
@@ -1351,24 +1252,22 @@
   },
   {
     "id": "PY-BRACKETS-006",
-    "status": "tested",
+    "status": "deprecated_314",
     "category": "brackets",
     "title": "Catching multiple exceptions without parentheses (except A, B:)",
     "detect_type": "regex",
     "detect_match": "^\\s*except\\s+[A-Za-z_][A-Za-z0-9_.]*\\s*,\\s*[A-Za-z_][A-Za-z0-9_.]*\\s*:",
     "interpretation": "Wrap comma-separated exception classes in parentheses: 'except (ExcA, ExcB):' (or use 'as' if binding an alias).",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In Python 3, catching multiple exception types requires wrapping them in a tuple with parentheses—e.g. except (ValueError, TypeError):. Without parentheses, Python treats the syntax as invalid legacy Python 2.",
@@ -1378,24 +1277,22 @@
   },
   {
     "id": "PY-OPERATORS-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using assignment expression (:= walrus operator) without parentheses",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid syntax.*:=|cannot use assignment expressions with",
     "interpretation": "Enclose the walrus assignment expression '(name := expr)' in parentheses at top-level or inside conditions.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Named assignment expressions (:=) have lower precedence than almost every operator and cannot stand unparenthesised at statement top-level. Wrap '(n := len(data))' in round brackets.",
@@ -1405,24 +1302,22 @@
   },
   {
     "id": "PY-KEYWORDS-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Using 'await' outside an 'async def' coroutine function",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: 'await' outside (async )?function",
     "interpretation": "Mark the enclosing function with 'async def' or invoke the coroutine via 'asyncio.run(...)' at top level.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "The 'await' keyword can only pause execution inside a coroutine declared with 'async def'. To execute a coroutine from synchronous top-level code, pass it to asyncio.run().",
@@ -1432,24 +1327,22 @@
   },
   {
     "id": "PY-OTHER-015",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Mutable class attribute shared unintentionally across all instances",
     "detect_type": "token_pattern",
     "detect_match": "CLASS NAME COLON ... NAME OP('=') (OP('[')|OP('{')|NAME('set')) outside DEF",
     "interpretation": "Move mutable collection initialisation from class body scope into '__init__' on 'self'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Attributes defined directly inside a class body belong to the class object and are shared across every instance. Initialise per-instance lists, sets, or dicts inside __init__ using self.",
@@ -1459,24 +1352,22 @@
   },
   {
     "id": "PY-OPERATORS-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Unintended chained comparison behaviour (e.g. a == b in c)",
     "detect_type": "token_pattern",
     "detect_match": "EXPR (OP('==')|OP('!=')|KEYWORD('is')) EXPR KEYWORD('in') EXPR",
     "interpretation": "Parenthesise sub-expressions explicitly—'(a == b) in c' or 'a == (b in c)'—to disambiguate comparison chaining.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Python chains all comparison operators—including 'in' and 'is'—so 'False == False in [False]' evaluates as '(False == False) and (False in [False])', which is True! Group with parentheses to express your exact intent.",
@@ -1486,24 +1377,22 @@
   },
   {
     "id": "PY-OTHER-016",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Consuming an exhausted generator or iterator twice",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('=') GENERATOR_EXPR ... iterated or passed to list/sum/len multiple times",
     "interpretation": "Materialise the generator into a list or tuple if multiple passes are needed, or recreate the iterator.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Generators and iterators (like map, filter, zip, or generator expressions) yield items lazily in a single pass and become empty once exhausted. Convert to a list or tuple if you need to iterate over the sequence more than once.",
@@ -1513,24 +1402,22 @@
   },
   {
     "id": "PY-KEYWORDS-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Declaring 'global' or 'nonlocal' after referencing the variable",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: name '[A-Za-z_][A-Za-z0-9_]*' is (used|assigned to) prior to (global|nonlocal) declaration",
     "interpretation": "Hoist the 'global' or 'nonlocal' declaration to the very top of the function block before any read or write.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "A 'global' or 'nonlocal' statement binds scope for the entire function body and must appear at the top of the function before the variable is read or assigned.",
@@ -1540,24 +1427,22 @@
   },
   {
     "id": "PY-OTHER-017",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Using 'return' inside a 'finally' block swallowing active exceptions",
     "detect_type": "token_pattern",
     "detect_match": "FINALLY COLON ... RETURN",
     "interpretation": "Remove 'return' from the 'finally' cleanup block so exceptions raised in 'try' or 'except' are not silently suppressed.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "A 'finally' block always executes before leaving a try statement. Placing a 'return' inside 'finally' discards any unhandled exception that occurred in 'try' or 'except', hiding bugs silently.",
@@ -1573,18 +1458,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "ValueError: (too many values to unpack|not enough values to unpack)",
     "interpretation": "Match the number of target variables on the left-hand side to the iterable length, or capture extras with starred unpacking ('*rest').",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Iterable unpacking requires the exact same number of variables on the left as elements on the right. If the length varies, use a starred target like first, *rest = items to collect remaining items into a list.",
@@ -1594,24 +1477,22 @@
   },
   {
     "id": "PY-OTHER-019",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Using 'super' without parentheses (super.method instead of super().method)",
     "detect_type": "regex",
     "detect_match": "\\bsuper\\s*\\.\\s*[A-Za-z_][A-Za-z0-9_]*",
     "interpretation": "Insert parentheses after 'super' so 'super().method(...)' instantiates the proxy object properly.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "'super' is a built-in type, not a keyword—you must call it as super() with parentheses to obtain a proxy object that delegates method lookups up the Method Resolution Order (MRO).",
@@ -1621,24 +1502,22 @@
   },
   {
     "id": "PY-OPERATORS-010",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Bitwise '&' or '|' used instead of logical 'and' / 'or' on expressions",
     "detect_type": "token_pattern",
     "detect_match": "(OP('==')|OP('!=')|OP('<')|OP('>')) ... (OP('&')|OP('|')) ... (OP('==')|OP('!=')|OP('<')|OP('>'))",
     "interpretation": "Replace bitwise '&' / '|' between boolean comparisons with short-circuiting 'and' / 'or' (or add parentheses if bitwise masking is intended).",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Bitwise '&' and '|' bind tighter than comparison operators like '==' and '<', so 'x > 0 & x < 10' parses as 'x > (0 & x) < 10' and does not short-circuit. Use 'and' / 'or' for boolean logic.",
@@ -1648,24 +1527,22 @@
   },
   {
     "id": "PY-QUOTES-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Same quote delimiter nested inside an f-string expression",
     "detect_type": "regex",
     "detect_match": "f([\\\"'])(?:(?!\\1).)*\\{(?:(?!\\1).)*\\1(?:(?!\\1).)*\\}\\1",
     "interpretation": "Alternate outer and inner quote types (e.g. f\"...{d['key']}...\") for compatibility across Python versions.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Reusing the same quote character inside an f-string's { } expression (such as f\"{user[\"name\"]}\") causes a SyntaxError on Python < 3.12 and hurts readability. Alternate single and double quotes instead.",
@@ -1675,24 +1552,22 @@
   },
   {
     "id": "PY-OTHER-020",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "In-place mutating method return value assigned to a variable (list.sort() / append())",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('=') NAME DOT (sort|reverse|append|extend|insert|clear)\\b",
     "interpretation": "Warn that in-place list methods return 'None'; suggest calling the method directly or using 'sorted()' / 'reversed()'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Mutating methods like list.sort(), list.reverse(), and list.append() modify the list in place and return None. Assigning their result overwrites your variable with None; use sorted(items) if you need a new list.",
@@ -1702,24 +1577,22 @@
   },
   {
     "id": "PY-OOP-001",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Forgetting 'self' as the first parameter in an instance method",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: [A-Za-z0-9_.]+\\(\\) takes 0 positional arguments but 1 was given",
     "interpretation": "Insert 'self' as the first parameter in the method definition inside the class body.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Instance methods defined inside a class automatically receive the calling instance as their first positional argument, conventionally named 'self'. Include 'self' in the method parameter list unless decorated with @staticmethod.",
@@ -1729,24 +1602,22 @@
   },
   {
     "id": "PY-OOP-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Omitting 'self.' when assigning or reading instance attributes",
     "detect_type": "token_pattern",
     "detect_match": "DEF NAME('__init__') ... PARAM(p) ... NAME(p) OP('=') NAME(p)",
     "interpretation": "Rewrite bare parameter self-assignment 'param = param' inside '__init__' to 'self.param = param'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Assigning to a bare name inside __init__ or another method creates a temporary local variable that disappears when the method returns. Prefix instance attributes with 'self.' to store them on the object.",
@@ -1756,24 +1627,22 @@
   },
   {
     "id": "PY-OOP-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Calling an instance method directly on the class without instantiating",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: [A-Za-z0-9_.]+\\(\\) missing 1 required positional argument: 'self'",
     "interpretation": "Instantiate the class with parentheses 'ClassName().method()' or pass an instance explicitly.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Calling ClassName.method() invokes the unbound function on the class without passing an instance for 'self'. Instantiate the object first using ClassName().method().",
@@ -1783,24 +1652,22 @@
   },
   {
     "id": "PY-OOP-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Overriding '__init__' in a subclass without calling 'super().__init__()'",
     "detect_type": "token_pattern",
     "detect_match": "CLASS NAME OP('(') BASE OP(')') ... DEF NAME('__init__') without CALL('super')",
     "interpretation": "Warn that parent class initialisation is skipped and suggest calling 'super().__init__(...)' inside the subclass constructor.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Defining __init__ in a subclass overrides the parent class's constructor rather than extending it. Call super().__init__(...) so inherited attributes are properly initialised.",
@@ -1810,24 +1677,22 @@
   },
   {
     "id": "PY-OOP-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Calling a '@property' attribute with parentheses",
     "detect_type": "token_pattern",
     "detect_match": "DECORATOR('property') DEF PROP ... ATTR(PROP) OP('(') OP(')')",
     "interpretation": "Strip trailing '()' when accessing an attribute decorated with '@property'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Methods decorated with @property are accessed like plain attributes without parentheses. Calling obj.prop() tries to invoke the returned property value as a function.",
@@ -1837,24 +1702,22 @@
   },
   {
     "id": "PY-IMPORTS-001",
-    "status": "tested",
+    "status": "deferred",
     "category": "imports",
     "title": "Script filename shadowing a standard library or third-party module",
     "detect_type": "syntax_error_message",
     "detect_match": "AttributeError: partially initialized module '[A-Za-z0-9_]+' has no attribute",
     "interpretation": "Detect local file matching an imported stdlib/package name (e.g. 'random.py', 'math.py') and advise renaming the user's file.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python searches the current script's directory before the standard library. Naming your own file random.py, math.py, or email.py shadows the built-in module and causes circular or missing-attribute errors.",
@@ -1864,24 +1727,22 @@
   },
   {
     "id": "PY-IMPORTS-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "imports",
     "title": "Circular top-level import between two modules",
     "detect_type": "syntax_error_message",
     "detect_match": "ImportError: cannot import name '[A-Za-z0-9_]+' from partially initialized module",
     "interpretation": "Move one of the cross-module imports inside the function that uses it or extract shared definitions into a third module.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "When module A imports module B at top level while module B simultaneously imports from module A, one module is still half-executed when accessed. Defer one import inside a function or move shared code to a common module.",
@@ -1891,24 +1752,22 @@
   },
   {
     "id": "PY-IMPORTS-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "imports",
     "title": "Wildcard import ('from module import *') polluting namespace",
     "detect_type": "regex",
     "detect_match": "^\\s*from\\s+[A-Za-z_][A-Za-z0-9_.]*\\s+import\\s+\\*\\s*(?:#.*)?$",
     "interpretation": "Warn that wildcard imports obscure symbol origins and risk silently overwriting built-ins or local variables.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Using 'from module import *' dumps every public name from that module into your namespace, making it unclear where names come from and risking silent collisions with built-ins like open() or sum(). Import specific names explicitly.",
@@ -1918,24 +1777,22 @@
   },
   {
     "id": "PY-IMPORTS-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "imports",
     "title": "Relative import executed in a top-level script without package context",
     "detect_type": "syntax_error_message",
     "detect_match": "ImportError: attempted relative import with no known parent package",
     "interpretation": "Suggest running via 'python -m package.module' or replacing the leading dot with an absolute package import.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Relative imports like 'from . import helper' rely on __package__ being set. Running a file directly with 'python pkg/script.py' sets __name__ to '__main__' with no parent package; run with 'python -m pkg.script' instead.",
@@ -1945,24 +1802,22 @@
   },
   {
     "id": "PY-IO_FILES-001",
-    "status": "tested",
+    "status": "deferred",
     "category": "io_files",
     "title": "Unescaped Windows backslashes in path string literals",
     "detect_type": "regex",
     "detect_match": "(?<![rRbBuU])[\\\"'][A-Za-z]:\\\\(?:[^\\\"'\\\\]|\\\\[ntabrfv0-7])",
     "interpretation": "Convert Windows path literal to a raw string r'...' or replace backslashes with forward slashes '/'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In normal Python strings, backslashes introduce escape sequences like \\n (newline) or \\t (tab), corrupting Windows file paths such as 'C:\\new\\test.txt'. Prefix the string with r (raw string) or use forward slashes.",
@@ -1972,24 +1827,22 @@
   },
   {
     "id": "PY-IO_FILES-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "io_files",
     "title": "Using '.strip()' expecting prefix/suffix substring removal",
     "detect_type": "token_pattern",
     "detect_match": "EXPR DOT (strip|lstrip|rstrip) OP('(') STRING(len >= 3) OP(')')",
     "interpretation": "Warn that strip() removes a set of individual characters rather than a substring; suggest removeprefix() or removesuffix().",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "str.strip(chars) treats its argument as an unordered set of characters to strip from the ends, not a literal substring—so 'foobar.py'.strip('.py') also strips 'r'! Use .removesuffix('.py') or .removeprefix(...) instead.",
@@ -1999,24 +1852,22 @@
   },
   {
     "id": "PY-IO_FILES-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "io_files",
     "title": "Writing to a file opened in default read mode ('r')",
     "detect_type": "syntax_error_message",
     "detect_match": "io\\.UnsupportedOperation: not writable",
     "interpretation": "Pass mode 'w' (write) or 'a' (append) to open() when calling .write() or .writelines().",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "open(path) defaults to read-only text mode ('r'). To write data to a file, pass 'w' (overwrite) or 'a' (append) as the second argument.",
@@ -2026,24 +1877,22 @@
   },
   {
     "id": "PY-IO_FILES-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "io_files",
     "title": "Opening UTF-8 text files without explicit 'encoding=\"utf-8\"'",
     "detect_type": "syntax_error_message",
     "detect_match": "UnicodeDecodeError: '(charmap|cp1252)' codec can't decode byte",
     "interpretation": "Specify encoding='utf-8' in open() so file decoding is platform-independent.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Without an explicit encoding argument, open() falls back to the OS locale encoding (such as cp1252 on Windows), failing on UTF-8 files containing accents or emojis. Always pass encoding='utf-8'.",
@@ -2059,18 +1908,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: ('>'|'<'|'>='|'<=') not supported between instances of 'str' and '(int|float)'",
     "interpretation": "Convert the string returned by input() using int() or float() before performing numeric comparisons or arithmetic.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "input() always returns a str, even when the user types digits. Convert the result with int(...) or float(...) before comparing it to numbers.",
@@ -2081,23 +1928,22 @@
   {
     "id": "PY-TYPES-001",
     "status": "tested",
+    "track": "suspicious",
     "category": "types",
     "title": "Broken multi-value check with 'or' (if x == 'a' or 'b':)",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('==') LITERAL KEYWORD('or') LITERAL",
     "interpretation": "Rewrite 'x == a or b' into membership check 'x in (a, b)' or 'x == a or x == b'.",
+    "penalty": 0,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "In 'if choice == \"y\" or \"yes\":', Python parses it as '(choice == \"y\") or bool(\"yes\")', which is always True because any non-empty string is truthy. Use 'if choice in (\"y\", \"yes\"):' instead.",
@@ -2107,24 +1953,22 @@
   },
   {
     "id": "PY-TYPES-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Using truthiness ('if x:') instead of 'is not None' when 0 or '' is valid",
     "detect_type": "token_pattern",
     "detect_match": "IF NAME COLON where NAME may hold numeric 0 or empty string",
     "interpretation": "Suggest explicit 'if x is not None:' when checking optional values where 0, 0.0, or '' are valid inputs.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Both 0 and '' evaluate to False in a boolean context. If 0 is a valid value (such as index 0 or a score of 0), check 'if val is not None:' rather than 'if val:'.",
@@ -2134,24 +1978,22 @@
   },
   {
     "id": "PY-TYPES-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Using an unhashable list, dict, or set as a dictionary key or set member",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: unhashable type: '(list|dict|set)'",
     "interpretation": "Convert the mutable container to an immutable tuple (or frozenset) before using it as a dict key or set element.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Dictionary keys and set elements must be hashable and immutable. Convert lists to tuples—e.g. (1, 2)—or sets to frozenset before hashing them.",
@@ -2161,24 +2003,22 @@
   },
   {
     "id": "PY-TYPES-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Direct floating-point equality comparison with '=='",
     "detect_type": "token_pattern",
     "detect_match": "FLOAT_EXPR OP('==') FLOAT_LITERAL",
     "interpretation": "Recommend 'math.isclose(a, b)' instead of exact '==' for IEEE 754 floating-point arithmetic results.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Binary floating-point representation causes tiny rounding discrepancies (e.g. 0.1 + 0.2 == 0.30000000000000004). Use math.isclose(a, b) for reliable float comparisons.",
@@ -2189,23 +2029,22 @@
   {
     "id": "PY-TYPES-005",
     "status": "tested",
+    "track": "suspicious",
     "category": "types",
     "title": "Shadowing a built-in function name with a variable (list, str, sum, id)",
     "detect_type": "token_pattern",
     "detect_match": "BUILTIN_NAME({'list','dict','set','tuple','str','int','float','sum','len','min','max','id','type','input','open'}) OP('=')",
     "interpretation": "Warn when assigning to a built-in type or function name and suggest a non-shadowing identifier.",
+    "penalty": 0,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Assigning a value to 'list', 'str', 'sum', or 'id' overwrites the built-in callable in the current scope, causing a TypeError ('object is not callable') when you try to call that built-in later.",
@@ -2215,24 +2054,22 @@
   },
   {
     "id": "PY-TYPES-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Referencing a function or method without '()' in a condition",
     "detect_type": "token_pattern",
     "detect_match": "(IF|WHILE) CALLABLE_OBJ COLON without OP('(')",
     "interpretation": "Invoke the callable with '()' when testing its return value inside a conditional statement.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Every function or bound method object is truthy in Python. Writing 'if user.is_ready:' without parentheses tests whether the method exists rather than calling it.",
@@ -2242,24 +2079,22 @@
   },
   {
     "id": "PY-TYPES-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Invoking a callback function immediately when passing it as an argument",
     "detect_type": "token_pattern",
     "detect_match": "REGISTER_CALL OP('(') FUNC_NAME OP('(') OP(')') OP(')')",
     "interpretation": "Pass the function reference without trailing '()' when registering callbacks, key functions, or event handlers.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Passing fn() with parentheses executes fn immediately and passes its return value (often None) instead of passing the function object itself to be called later.",
@@ -2269,24 +2104,22 @@
   },
   {
     "id": "PY-COMPREHENSIONS-001",
-    "status": "tested",
+    "status": "deferred",
     "category": "comprehensions",
     "title": "Single-element tuple missing a trailing comma",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('=') OP('(') EXPR OP(')') without OP(',')",
     "interpretation": "Add a trailing comma '(item,)' if a 1-tuple is intended; note that bare parentheses only group expressions.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Parentheses around a single expression like (42) simply group the value and produce an int, not a tuple. A comma creates a tuple, so a 1-element tuple must be written as (42,).",
@@ -2296,24 +2129,22 @@
   },
   {
     "id": "PY-COMPREHENSIONS-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "comprehensions",
     "title": "Ternary 'if/else' placed after 'for' clause in a comprehension",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid syntax.*for .* in .* if .* else",
     "interpretation": "Move conditional expression 'a if cond else b' before the 'for' clause in the comprehension.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In a comprehension, a trailing 'if' filters items (and cannot have an 'else'), whereas a conditional mapping expression 'val_if_true if cond else val_if_false' must appear before the 'for' keyword.",
@@ -2323,24 +2154,22 @@
   },
   {
     "id": "PY-COMPREHENSIONS-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "comprehensions",
     "title": "Mutating dictionary keys or size while iterating over it",
     "detect_type": "syntax_error_message",
     "detect_match": "RuntimeError: dictionary changed size during iteration",
     "interpretation": "Iterate over 'list(d.keys())' or 'list(d.items())' when adding or deleting dictionary entries mid-loop.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Adding or deleting keys on a dictionary while iterating directly over it invalidates the dictionary's hash-table iterator and raises a RuntimeError. Iterate over a snapshot list(d.keys()) instead.",
@@ -2350,24 +2179,22 @@
   },
   {
     "id": "PY-COMPREHENSIONS-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "comprehensions",
     "title": "Off-by-one upper bound in 'range(len(seq) + 1)' during index iteration",
     "detect_type": "token_pattern",
     "detect_match": "KEYWORD('range') OP('(') NAME('len') OP('(') TARGET OP(')') OP('+') NUMBER(1) OP(')')",
     "interpretation": "Remove '+ 1' from 'range(len(seq))' or switch to direct iteration with 'enumerate(seq)'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "range(n) already stops at n - 1, which matches the final valid index of a sequence of length n. Adding + 1 causes seq[i] to overshoot on the final iteration with an IndexError; prefer enumerate(seq).",
@@ -2377,24 +2204,22 @@
   },
   {
     "id": "PY-EXCEPTIONS-001",
-    "status": "tested",
+    "status": "deferred",
     "category": "exceptions",
     "title": "Bare 'except:' catching system-exiting exceptions like KeyboardInterrupt",
     "detect_type": "regex",
     "detect_match": "^\\s*except\\s*:\\s*(?:#.*)?$",
     "interpretation": "Replace bare 'except:' with 'except Exception:' so KeyboardInterrupt and SystemExit are not swallowed.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "A bare 'except:' catches BaseException, which includes KeyboardInterrupt (Ctrl+C) and SystemExit, making programs hard to interrupt and hiding bugs. Catch specific exceptions or 'except Exception:'.",
@@ -2404,24 +2229,22 @@
   },
   {
     "id": "PY-EXCEPTIONS-002",
-    "status": "tested",
+    "status": "deferred",
     "category": "exceptions",
     "title": "Broad 'except Exception:' placed before a specific exception handler",
     "detect_type": "token_pattern",
     "detect_match": "EXCEPT NAME('Exception') ... EXCEPT NAME(subclass of Exception)",
     "interpretation": "Reorder 'except' clauses from most specific subclass to broadest base exception.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python checks 'except' clauses top to bottom and enters the first matching handler. Placing a broad 'except Exception:' ahead of 'except ValueError:' makes the specific handler unreachable.",
@@ -2431,24 +2254,22 @@
   },
   {
     "id": "PY-EXCEPTIONS-003",
-    "status": "tested",
+    "status": "deferred",
     "category": "exceptions",
     "title": "Mixing 'return value' and 'yield' in the same function",
     "detect_type": "token_pattern",
     "detect_match": "DEF NAME ... YIELD ... RETURN EXPR",
     "interpretation": "Warn that any 'yield' turns the entire function into a generator where 'return value' raises StopIteration(value).",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Including 'yield' anywhere in a function body compiles the entire function as a generator—so calling it returns a generator object without running its body, and 'return val' raises StopIteration(val) instead of returning val directly.",
@@ -2458,24 +2279,22 @@
   },
   {
     "id": "PY-EXCEPTIONS-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "exceptions",
     "title": "Using 'break' or 'continue' outside a loop block",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: '(break|continue)' (outside loop|not properly in loop)",
     "interpretation": "Replace 'break'/'continue' outside a loop with 'return' if exiting a function early.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "'break' and 'continue' are only valid inside a 'for' or 'while' loop. To exit a function early inside an 'if' block, use 'return' instead.",
@@ -2485,24 +2304,22 @@
   },
   {
     "id": "PY-QUOTES-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Unquoted identifier used as a string key in a dictionary literal",
     "detect_type": "token_pattern",
     "detect_match": "OP('{') UNDEFINED_NAME OP(':')",
     "interpretation": "Quote bare undefined identifier keys in dictionary literals (e.g. '{\"name\": val}') when no variable with that name exists.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Unlike JavaScript object literals, Python dictionary keys are not automatically converted to strings. Wrap string keys in quotes, such as {\"name\": \"Dev\"}.",
@@ -2512,24 +2329,22 @@
   },
   {
     "id": "PY-OPERATORS-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Reversed comparison operators ('=<' or '=>') or JS '===' / '!=='",
     "detect_type": "regex",
     "detect_match": "(=<|=>|===|!==)",
     "interpretation": "Normalise '=<' to '<=', '=>' to '>=', '===' to '==', and '!==' to '!='.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In Python, the equals sign always comes second in relational operators (<= and >=), and strict equality operators === / !== do not exist (use == and !=).",
@@ -2539,24 +2354,22 @@
   },
   {
     "id": "PY-OPERATORS-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Distributing 'and' / 'or' incorrectly across an 'in' membership check",
     "detect_type": "token_pattern",
     "detect_match": "STRING (KEYWORD('and')|KEYWORD('or')) STRING KEYWORD('in') EXPR",
     "interpretation": "Expand '\"a\" and \"b\" in text' to '\"a\" in text and \"b\" in text' (or use all()/any()).",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "'\"a\" and \"b\" in text' evaluates '\"a\"' by truthiness and only checks whether '\"b\"' is in text. Write '\"a\" in text and \"b\" in text' or use all(k in text for k in (\"a\", \"b\")).",
@@ -2566,24 +2379,22 @@
   },
   {
     "id": "PY-QUOTES-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Implicit string concatenation from a missing comma across lines",
     "detect_type": "token_pattern",
     "detect_match": "(OP('[')|OP('(')|OP('{')) ... STRING NEWLINE? STRING ... (OP(']')|OP(')')|OP('}'))",
     "interpretation": "Insert a separating comma ',' between adjacent string literals inside list, tuple, or set brackets.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Python automatically joins adjacent string literals separated only by whitespace, so omitting a comma between items in a multi-line list silently merges two elements into one string without raising a SyntaxError.",
@@ -2594,23 +2405,22 @@
   {
     "id": "PY-TYPES-008",
     "status": "tested",
+    "track": "suspicious",
     "category": "types",
     "title": "Calling immutable string methods (.replace(), .upper(), .strip()) without assigning the result",
     "detect_type": "token_pattern",
     "detect_match": "NEWLINE NAME DOT (replace|upper|lower|title|strip|lstrip|rstrip|removeprefix|removesuffix) OP('(') ... OP(')') NEWLINE",
     "interpretation": "Assign the returned modified string back to the variable (e.g. 'text = text.replace(...)') since str objects are immutable.",
+    "penalty": 0,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Strings in Python are immutable, so methods like .replace(), .upper(), and .strip() never modify the string in place—they return a new string. Reassign the result back to a variable.",
@@ -2620,24 +2430,22 @@
   },
   {
     "id": "PY-QUOTES-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Unescaped regex backslash sequences in non-raw string literals (SyntaxWarning)",
     "detect_type": "regex",
     "detect_match": "(?<![rRbBuU])[\\\"'][^\\\"']*\\\\[dDsSwWbBAZz][^\\\"']*[\\\"']",
     "interpretation": "Prefix regular expression pattern strings with 'r' (raw string) so backslashes are passed verbatim to 're'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Escape sequences like \\d, \\s, or \\w are not valid Python string escapes and emit a SyntaxWarning (and future SyntaxError). Always write regular expression patterns as raw strings using r\"...\".",
@@ -2647,24 +2455,22 @@
   },
   {
     "id": "PY-QUOTES-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Unescaped literal curly braces '{' or '}' inside an f-string",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: f-string: (single '}' is not allowed|expecting '}'|unmatched)",
     "interpretation": "Escape literal curly braces inside an f-string by doubling them as '{{' and '}}'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Because f-strings use { and } to mark expressions, literal curly braces inside an f-string must be doubled as {{ and }} so Python does not try to parse them as code.",
@@ -2674,24 +2480,22 @@
   },
   {
     "id": "PY-BRACKETS-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "brackets",
     "title": "Reversed slice bounds without a negative step (seq[high:low])",
     "detect_type": "token_pattern",
     "detect_match": "TARGET OP('[') HIGH_INT OP(':') LOW_INT OP(']') where HIGH_INT > LOW_INT and LOW_INT >= 0",
     "interpretation": "Add explicit negative step '::-1' (e.g. 'seq[5:1:-1]') when slicing backwards from a higher index to a lower index.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "A slice defaults to stepping forward by +1, so seq[5:1] stops immediately and returns an empty sequence. Include a negative step such as seq[5:1:-1] to slice in reverse.",
@@ -2701,24 +2505,22 @@
   },
   {
     "id": "PY-KEYWORDS-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Defining two functions with the same name expecting signature overloading",
     "detect_type": "token_pattern",
     "detect_match": "DEF NAME(fn) ... DEF NAME(fn) in same scope without @overload",
     "interpretation": "Warn that the second 'def' overwrites the first function binding; combine parameters with defaults or use '@functools.singledispatch'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python does not overload functions by parameter count or type—redefining a function with the same name silently replaces the earlier definition. Use default arguments or @functools.singledispatch instead.",
@@ -2728,24 +2530,22 @@
   },
   {
     "id": "PY-OTHER-021",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Forgetting 'return' in a function or decorator wrapper (returning None implicitly)",
     "detect_type": "token_pattern",
     "detect_match": "DEF NAME ... body computes result without RETURN, or decorator DEF without RETURN wrapper",
     "interpretation": "Add explicit 'return' statement at the end of the function or decorator so callers do not receive 'None'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Any Python function or decorator wrapper that finishes without executing a 'return' statement implicitly returns None, often causing 'NoneType' errors downstream.",
@@ -2755,24 +2555,22 @@
   },
   {
     "id": "PY-OPERATORS-013",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Passing a list or dict directly instead of unpacking with '*' or '**'",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: [A-Za-z0-9_.]+\\(\\) missing \\d+ required positional argument",
     "interpretation": "Unpack sequence arguments with '*args' or keyword mapping arguments with '**kwargs' at the call site.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Passing a list or dict directly passes a single container object as the first argument. Prefix the collection with * (for positional arguments) or ** (for keyword arguments) to unpack its contents into the call.",
@@ -2782,24 +2580,22 @@
   },
   {
     "id": "PY-OTHER-022",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Recursive function missing or unreachable base case (RecursionError)",
     "detect_type": "syntax_error_message",
     "detect_match": "RecursionError: maximum recursion depth exceeded",
     "interpretation": "Ensure the recursive function checks a terminating base case before making its recursive self-call.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Every recursive function needs a base case that stops calling itself once the problem is solved, and each recursive step must move closer to that base case.",
@@ -2809,24 +2605,22 @@
   },
   {
     "id": "PY-KEYWORDS-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Passing keyword arguments to positional-only ('/') parameters",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: [A-Za-z0-9_.]+\\(\\) got some positional-only arguments passed as keyword arguments",
     "interpretation": "Pass arguments defined before '/' positionally without 'name=' keyword labels.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Parameters appearing before '/' in a function signature (or in many C-implemented built-ins) are positional-only and cannot be passed using keyword=value syntax.",
@@ -2836,24 +2630,22 @@
   },
   {
     "id": "PY-TYPES-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Using '{}' expecting an empty set instead of 'set()'",
     "detect_type": "token_pattern",
     "detect_match": "NAME(s) OP('=') OP('{') OP('}') ... NAME(s) DOT (add|union|intersection|discard)",
     "interpretation": "Initialise an empty set with 'set()' rather than '{}', which creates an empty dictionary.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "In Python, {} always creates an empty dict—not a set—so calling .add() on it raises an AttributeError. Always instantiate an empty set with set().",
@@ -2863,24 +2655,22 @@
   },
   {
     "id": "PY-OPERATORS-014",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using true division '/' instead of floor division '//' for sequence indices",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: (list|tuple|string) indices must be integers or slices, not float",
     "interpretation": "Use floor division '//' when computing integer indices such as 'len(items) // 2'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "The '/' operator always returns a float in Python 3 (even for 4 / 2 == 2.0), which cannot be used as a sequence index. Use '//' for integer floor division.",
@@ -2890,24 +2680,22 @@
   },
   {
     "id": "PY-OTHER-023",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Shallow copy (.copy() or [:]) mutating nested mutable structures",
     "detect_type": "token_pattern",
     "detect_match": "NAME(b) OP('=') (NAME(a) DOT copy OP('(') OP(')') | NAME(a) OP('[') OP(':') OP(']')) where a holds nested mutables",
     "interpretation": "Use 'copy.deepcopy()' when copying nested lists or dictionaries whose inner elements will be mutated independently.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "list.copy(), dict.copy(), and slice copies [:] only duplicate the outermost container while sharing references to nested inner lists or dicts. Use copy.deepcopy() to clone nested structures recursively.",
@@ -2918,23 +2706,22 @@
   {
     "id": "PY-TYPES-010",
     "status": "tested",
+    "track": "suspicious",
     "category": "types",
     "title": "Using 'list.append(iterable)' instead of 'list.extend(iterable)'",
     "detect_type": "token_pattern",
     "detect_match": "NAME DOT append OP('(') (OP('[')|NAME(iterable)) OP(')')",
     "interpretation": "Suggest '.extend(iterable)' when adding multiple elements flatly rather than nesting a sublist.",
+    "penalty": 0,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "list.append(x) adds x as a single element (creating a nested list if x is a list), whereas list.extend(x) unpacks x and appends each of its elements individually.",
@@ -2944,24 +2731,22 @@
   },
   {
     "id": "PY-KEYWORDS-010",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Bare constant name in 'match / case' acting as a wildcard variable capture",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: name capture '[A-Za-z_][A-Za-z0-9_]*' makes remaining patterns unreachable",
     "interpretation": "Qualify constants with a dotted attribute path (e.g. 'case Color.RED:') in match/case patterns so Python matches by value instead of binding a variable.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "In Python's structural pattern matching (match/case), a bare identifier like 'case RED:' is treated as a capture pattern that matches anything and binds it to a local variable. Dotted names like 'case Color.RED:' match by value.",
@@ -2971,24 +2756,22 @@
   },
   {
     "id": "PY-KEYWORDS-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Misunderstanding 'for ... else:' / 'while ... else:' execution semantics",
     "detect_type": "token_pattern",
     "detect_match": "(FOR|WHILE) ... ELSE COLON without BREAK inside loop body",
     "interpretation": "Warn that loop 'else:' runs whenever the loop completes without 'break' (even if 0 iterations ran); use 'if not items:' if checking emptiness.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "A loop's 'else:' clause really means 'no break occurred'—it runs after normal loop completion, including when the iterable is empty. If you want an action only when a collection is empty, check 'if not items:' first.",
@@ -2998,24 +2781,22 @@
   },
   {
     "id": "PY-OTHER-024",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Infinite 'while' loop caused by forgetting to update the loop condition variable",
     "detect_type": "token_pattern",
     "detect_match": "WHILE NAME(cond_var) ... body does not mutate cond_var and lacks BREAK/RETURN",
     "interpretation": "Update the condition variable inside the 'while' body (e.g. 'i += 1') or add a terminating 'break' condition.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Unlike a 'for' loop, a 'while' loop does not advance its counter automatically. If none of the variables in the condition change inside the loop body and there is no break, the loop runs forever.",
@@ -3025,24 +2806,22 @@
   },
   {
     "id": "PY-OTHER-025",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Reassigning the loop variable inside a 'for' loop expecting to skip iterations",
     "detect_type": "token_pattern",
     "detect_match": "FOR NAME(idx) KEYWORD('in') ... NAME(idx) (OP('+=')|OP('-=')|OP('='))",
     "interpretation": "Use a 'while' loop when manual index stepping is required, since 'for' overwrites the loop variable on every iteration.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "At the top of every iteration, a 'for' loop fetches the next value from its iterator and overwrites the loop variable, ignoring any '+=' modifications made inside the loop body. Use a 'while' loop for custom step increments.",
@@ -3052,24 +2831,22 @@
   },
   {
     "id": "PY-OOP-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Mutable default list, dict, or set field in a '@dataclass'",
     "detect_type": "syntax_error_message",
     "detect_match": "ValueError: mutable default <class '(list|dict|set)'> for field [A-Za-z0-9_]+ is not allowed",
     "interpretation": "Replace mutable field default with 'dataclasses.field(default_factory=list)' (or dict/set).",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python's @dataclass decorator blocks mutable defaults like 'tags: list = []' to prevent shared state across instances. Use field(default_factory=list) from the dataclasses module instead.",
@@ -3079,24 +2856,22 @@
   },
   {
     "id": "PY-OOP-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Returning a non-None value from '__init__'",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: __init__\\(\\) should return None, not",
     "interpretation": "Store values on 'self' inside '__init__' and remove any non-None 'return' expression.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "__init__ is an initialiser, not a factory—Python constructs the instance first and requires __init__ to return None. Assign attributes to self rather than returning a value.",
@@ -3106,24 +2881,22 @@
   },
   {
     "id": "PY-OOP-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Including 'self' in '@staticmethod' or omitting 'cls' in '@classmethod'",
     "detect_type": "token_pattern",
     "detect_match": "(DECORATOR('staticmethod') DEF NAME OP('(') NAME('self')) | (DECORATOR('classmethod') DEF NAME OP('(') OP(')'))",
     "interpretation": "Remove 'self' from '@staticmethod' definitions, and include 'cls' as the first parameter of '@classmethod' definitions.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "@staticmethod does not pass an implicit instance or class argument (so omit 'self'), whereas @classmethod automatically passes the class object as its first argument, conventionally named 'cls'.",
@@ -3133,24 +2906,22 @@
   },
   {
     "id": "PY-KEYWORDS-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Calling an 'async def' coroutine function without 'await'",
     "detect_type": "syntax_error_message",
     "detect_match": "RuntimeWarning: coroutine '[A-Za-z0-9_.]+' was never awaited",
     "interpretation": "Prefix the coroutine call with 'await' inside an async function, or run it via 'asyncio.run(...)'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Calling an 'async def' function without 'await' does not execute its body—it merely returns a coroutine object. Use 'await coro()' inside async code or 'asyncio.run(coro())' at top level.",
@@ -3160,24 +2931,22 @@
   },
   {
     "id": "PY-EXCEPTIONS-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "exceptions",
     "title": "Referencing an 'except ... as err:' variable after the 'except' block ends",
     "detect_type": "syntax_error_message",
     "detect_match": "UnboundLocalError: cannot access local variable '[A-Za-z0-9_]+' where it is not associated with a value",
     "interpretation": "Store the exception or message in a separate variable inside the 'except' block if needed afterwards.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python automatically deletes the target variable of 'except Exception as err:' when leaving the except block to break traceback reference cycles. Save str(err) or err to another variable if you need it later.",
@@ -3187,24 +2956,22 @@
   },
   {
     "id": "PY-IO_FILES-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "io_files",
     "title": "Passing a single command string with arguments to 'subprocess.run()' without 'shell=True'",
     "detect_type": "token_pattern",
     "detect_match": "NAME('subprocess') DOT (run|Popen|call|check_output) OP('(') STRING(with spaces) without KEYWORD('shell')",
     "interpretation": "Split the command string into a list of arguments (e.g. ['git', 'status']) instead of passing a single space-separated string.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "By default (shell=False), subprocess.run() treats a single string as the executable filename—including spaces—causing FileNotFoundError. Pass a list of arguments like [\"git\", \"status\"].",
@@ -3214,24 +2981,22 @@
   },
   {
     "id": "PY-SPELLING-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Transposed or vowel-dropped 'print' typo (prnt, pritn, pirnt, prin, pint)",
     "detect_type": "regex",
     "detect_match": "\\b(prnt|pritn|pirnt|prin|prnit|pint|prtin)\\s*\\(",
     "interpretation": "Rewrite the misspelt print call to built-in 'print(...)'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Fast typing often drops the vowel 'i' or swaps adjacent letters in print(). Spell the built-in output function as print(...).",
@@ -3241,24 +3006,22 @@
   },
   {
     "id": "PY-SPELLING-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt 'while' loop keyword (wile, whlie, whil, whiel)",
     "detect_type": "regex",
     "detect_match": "^\\s*(wile|whlie|whil|whiel|hwile)\\b",
     "interpretation": "Correct the loop header keyword to 'while'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "The loop keyword is spelt 'while' with an 'h' after 'w' and an 'e' at the end. Typos like 'wile' or 'whlie' cause a SyntaxError.",
@@ -3274,18 +3037,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(retrun|retrn|retun|retuen|rturn)\\b",
     "interpretation": "Replace the misspelt keyword with 'return'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Functions send back a result using the keyword 'return'. Swapping 'u' and 'r' as 'retrun' triggers a SyntaxError.",
@@ -3301,18 +3062,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(improt|imoprt|impot|ipmort)\\b|^\\s*(frm|form)\\s+[A-Za-z_][A-Za-z0-9_.]*\\s+import\\b",
     "interpretation": "Normalise module import statement keywords to 'import' and 'from'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Module imports require the exact keywords 'import' and 'from'. Watch out for 'form math import sqrt' or 'improt math'.",
@@ -3322,24 +3081,22 @@
   },
   {
     "id": "PY-SPELLING-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt boolean or null singleton (Treu, Ture, Fales, Flase, Noen, Nnoe)",
     "detect_type": "regex",
     "detect_match": "\\b(Treu|Ture|treu|ture|Fales|Flase|fales|flase|Noen|Nnoe|noen)\\b",
     "interpretation": "Replace misspelt singleton literals with 'True', 'False', or 'None'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python's built-in boolean and empty constants are spelt True, False, and None (with an initial capital letter). Transpositions like 'Ture' or 'Flase' raise a NameError.",
@@ -3349,24 +3106,22 @@
   },
   {
     "id": "PY-SPELLING-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt 'elif' or 'else' keyword (elfi, eilf, esle, els)",
     "detect_type": "regex",
     "detect_match": "^\\s*(elfi|eilf|esle|els)\\b",
     "interpretation": "Rewrite 'elfi'/'eilf' to 'elif' and 'esle'/'els' to 'else'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Conditional branches use 'elif' and 'else'. Small typing slips like 'elfi' or 'esle' prevent Python from recognising the branch.",
@@ -3376,24 +3131,22 @@
   },
   {
     "id": "PY-SPELLING-010",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt 'def', 'class', or 'for' keyword (dfe, calss, clss, fro)",
     "detect_type": "regex",
     "detect_match": "^\\s*(dfe|efd)\\s+[A-Za-z_]|^\\s*(calss|clss|clas)\\s+[A-Za-z_]|^\\s*fro\\s+[A-Za-z_][A-Za-z0-9_]*\\s+in\\b",
     "interpretation": "Correct block declaration keywords to 'def', 'class', or 'for'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Function definitions start with 'def', classes with 'class', and counted loops with 'for'. Swapped letters like 'dfe' or 'fro' cause a SyntaxError.",
@@ -3403,24 +3156,22 @@
   },
   {
     "id": "PY-SPELLING-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt 'range', 'len', or 'input' built-in (rnge, ragne, lne, inpt, iput)",
     "detect_type": "regex",
     "detect_match": "\\b(rnge|ragne|raneg|lne|inpt|iput|inupt|imput)\\s*\\(",
     "interpretation": "Replace misspelt built-in call with 'range(...)', 'len(...)', or 'input(...)'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Core built-ins like range(), len(), and input() must be spelt accurately. Dropped vowels like rnge() or inpt() trigger a NameError.",
@@ -3430,24 +3181,22 @@
   },
   {
     "id": "PY-SPELLING-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt type constructor (itn, srt, flaot, flot, lsit, dcit, bloo)",
     "detect_type": "regex",
     "detect_match": "\\b(itn|srt|tsr|flaot|flot|lsit|dcit|bloo|tupl)\\s*\\(",
     "interpretation": "Rewrite the misspelt type conversion call to 'int()', 'str()', 'float()', 'list()', 'dict()', 'bool()', or 'tuple()'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python's built-in type constructors are int, str, float, bool, list, tuple, dict, and set. Letter swaps like itn() or srt() cause a NameError.",
@@ -3457,24 +3206,22 @@
   },
   {
     "id": "PY-SPELLING-013",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt loop/flow control keyword (brek, braek, contine, contiune, yeild)",
     "detect_type": "regex",
     "detect_match": "^\\s*(brek|braek|berak|contine|contiune|conitnue|yeild|yeld)\\b",
     "interpretation": "Correct flow-control keyword spelling to 'break', 'continue', or 'yield'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Loop and generator control statements must be spelt 'break', 'continue', and 'yield' ('i' before 'e' in yield).",
@@ -3484,24 +3231,22 @@
   },
   {
     "id": "PY-SPELLING-014",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "British spelling in American-spelt stdlib/built-in methods (colour, centre, normalise)",
     "detect_type": "token_pattern",
     "detect_match": "ATTR in {'colour','pencolour','fillcolour','centre','capitalise','serialise','deserialise'}",
     "interpretation": "Map British-spelt standard library/string method names to their American English API equivalents ('color', 'center', 'capitalize').",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python's built-in methods and standard library modules (such as turtle, tkinter, and str) use American English spelling: use .center(), .capitalize(), and turtle.color() rather than British spellings.",
@@ -3511,24 +3256,22 @@
   },
   {
     "id": "PY-SPELLING-015",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Lookalike letter 'O' for zero '0' or 'l'/'I' for '1' in numeric literals",
     "detect_type": "regex",
     "detect_match": "\\b[0-9]+[Oo][0-9]*\\b|\\b0[lI]\\b",
     "interpretation": "Replace letter 'O' with digit '0' (or 'l'/'I' with '1') inside numeric literals.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Typing capital 'O' instead of zero '0' (such as 1O0) or lowercase 'l' instead of '1' creates an invalid number literal and raises a SyntaxError.",
@@ -3538,24 +3281,22 @@
   },
   {
     "id": "PY-KEYWORDS-013",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Cross-language function keyword ('function', 'func', 'fn', 'void') instead of 'def'",
     "detect_type": "regex",
     "detect_match": "^\\s*(function|func|fn|void|sub)\\s+[A-Za-z_][A-Za-z0-9_]*\\s*\\(",
     "interpretation": "Replace 'function' / 'func' / 'fn' / 'void' with Python's 'def' keyword.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "JavaScript uses 'function', Go uses 'func', Rust uses 'fn', and C/Java use return types like 'void', whereas Python always defines functions with 'def'.",
@@ -3565,24 +3306,22 @@
   },
   {
     "id": "PY-KEYWORDS-014",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Cross-language variable declaration keyword ('var', 'let', 'const', 'int', 'String')",
     "detect_type": "regex",
     "detect_match": "^\\s*(var|let|const|int|float|double|char|bool|boolean|String|string)\\s+[A-Za-z_][A-Za-z0-9_]*\\s*=",
     "interpretation": "Strip the leading declaration keyword or type name so the statement becomes a plain Python assignment 'name = value'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python does not use 'var', 'let', 'const', or C/Java type prefixes before variable names. Create a variable simply by writing name = value (or name: int = value for optional type hints).",
@@ -3592,24 +3331,22 @@
   },
   {
     "id": "PY-KEYWORDS-015",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Cross-language null/boolean literals ('null', 'nil', 'NULL', 'undefined', 'true', 'false')",
     "detect_type": "regex",
     "detect_match": "\\b(null|nil|NULL|nullptr|undefined|true|false)\\b",
     "interpretation": "Translate 'null'/'nil'/'undefined' to 'None', 'true' to 'True', and 'false' to 'False'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Instead of 'null', 'nil', or 'undefined', Python represents the absence of a value with 'None', and booleans must be capitalised as 'True' and 'False'.",
@@ -3625,18 +3362,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(elseif|elsif|switch|foreach|unless)\\b",
     "interpretation": "Map 'elseif'/'elsif' to 'elif', 'switch' to 'match', 'foreach' to 'for', and 'unless cond:' to 'if not cond:'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python uses 'elif' (not 'elseif' or 'elsif'), 'match' (not 'switch'), 'for' (not 'foreach'), and 'if not' (not 'unless').",
@@ -3646,24 +3381,22 @@
   },
   {
     "id": "PY-SPELLING-016",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Cross-language print/input function name ('printf', 'console.log', 'System.out.println', 'echo', 'scanf')",
     "detect_type": "regex",
     "detect_match": "\\b(printf|println|console\\.log|System\\.out\\.println|document\\.write|NSLog)\\s*\\(|^\\s*echo\\s+",
     "interpretation": "Convert foreign console output calls into Python's built-in 'print(...)'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python uses print(...) for console output rather than printf(), console.log(), System.out.println(), or echo.",
@@ -3673,24 +3406,22 @@
   },
   {
     "id": "PY-SPELLING-017",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Cross-language collection/string method ('length()', '.push()', '.contains()', '.toUpperCase()')",
     "detect_type": "regex",
     "detect_match": "\\blength\\s*\\(|\\.(push|contains|includes|indexOf|toUpperCase|toLowerCase|equals|charAt)\\s*\\(",
     "interpretation": "Translate foreign API calls to idiomatic Python: 'len(x)', 'x.append(v)', 'v in x', 'x.find(v)', 'x.upper()', 'x.lower()'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Python uses built-in len(x) instead of length(x), list.append(v) instead of .push(v), 'v in x' instead of .contains(v), and .upper()/.lower() instead of camelCase Java/JS string methods.",
@@ -3700,24 +3431,22 @@
   },
   {
     "id": "PY-NAMING-007",
-    "status": "tested",
+    "status": "deferred",
     "category": "naming",
     "title": "Case-mismatch on an already defined variable or function (userName vs username)",
     "detect_type": "token_pattern",
     "detect_match": "UNDEFINED_NAME(ident) where ident.lower() matches defined symbol in current/enclosing scope",
     "interpretation": "Suggest or substitute the existing identifier in scope whose lowercase name matches.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python distinguishes uppercase and lowercase letters in variable names, so 'totalScore' and 'totalscore' are treated as completely separate identifiers. Match the exact capitalisation used when you defined the variable.",
@@ -3727,24 +3456,22 @@
   },
   {
     "id": "PY-COLON-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Using a semicolon ';' or comma ',' instead of colon ':' at end of block header",
     "detect_type": "regex",
     "detect_match": "^\\s*(if|elif|else|for|while|def|class|try|except|finally|with)\\b[^#\\n]*[;,]\\s*(?:#.*)?$",
     "interpretation": "Replace the trailing ';' or ',' on the block header line with ':'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Compound statements like if, for, while, and def must end with a colon (:), not a semicolon (;) or comma (,).",
@@ -3754,24 +3481,22 @@
   },
   {
     "id": "PY-COLON-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Using '=' instead of ':' between key and value in a dictionary literal",
     "detect_type": "token_pattern",
     "detect_match": "OP('{') ... (STRING|NUMBER|NAME) OP('=') EXPR ... OP('}')",
     "interpretation": "Replace '=' with ':' inside curly-brace dictionary literals (unless dict(...) keyword syntax was intended).",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Inside { } dictionary literals, keys and values are separated by a colon (:), not an equals sign (=). Use = only when calling dict(key=value).",
@@ -3781,24 +3506,22 @@
   },
   {
     "id": "PY-COLON-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Using ':' instead of '=' in variable assignment (leaving variable unbound)",
     "detect_type": "token_pattern",
     "detect_match": "NEWLINE NAME OP(':') (NUMBER|STRING|OP('[')|OP('{')) NEWLINE without OP('=')",
     "interpretation": "Replace ':' with '=' when a standalone variable annotation without assignment leaves the variable undefined.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Writing 'score : 10' is parsed by Python as a type annotation without assigning any value, so 'score' remains undefined and raises a NameError when used. Use '=' to assign a value.",
@@ -3808,24 +3531,22 @@
   },
   {
     "id": "PY-OPERATORS-015",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using '==' instead of '=' for standalone variable assignment",
     "detect_type": "token_pattern",
     "detect_match": "NEWLINE UNDEFINED_NAME OP('==') EXPR NEWLINE",
     "interpretation": "Convert standalone 'var == value' statement into assignment 'var = value' when 'var' is not yet defined.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "A double equals sign (==) compares two values and discards the True/False result when written on its own line—it does not create or update a variable. Use a single equals sign (=) to assign.",
@@ -3835,24 +3556,22 @@
   },
   {
     "id": "PY-OTHER-026",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Missing comma between arguments in a function call",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid syntax\\. Perhaps you forgot a comma\\?",
     "interpretation": "Insert a separating comma ',' between adjacent arguments inside function call parentheses.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Multiple arguments passed into a function like print() or range() must be separated by commas: print(\"Hi\", name).",
@@ -3862,24 +3581,22 @@
   },
   {
     "id": "PY-OTHER-027",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Accidental trailing comma in a 'return' statement returning a 1-tuple",
     "detect_type": "regex",
     "detect_match": "^\\s*return\\s+[^,\\[\\(\\{#\\n]+,\\s*(?:#.*)?$",
     "interpretation": "Warn that 'return x,' returns a 1-element tuple '(x,)' instead of 'x', and strip the trailing comma if unintended.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 0
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "A trailing comma at the end of 'return total,' wraps the return value inside a 1-element tuple (total,), which can cause TypeErrors when the caller expects a plain number or string.",
@@ -3895,18 +3612,16 @@
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: unmatched '[\\)\\]\\}]'",
     "interpretation": "Remove the surplus closing delimiter when bracket nesting depth drops below zero.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Every closing parenthesis ), square bracket ], or curly brace } must match an earlier opening one. Remove any extra closing bracket at the end of the line.",
@@ -3922,18 +3637,16 @@
     "detect_type": "regex",
     "detect_match": "(\\\"[^\\\"\\n]+\\\"\\\"|'[^'\\n]+'')",
     "interpretation": "Remove the duplicate trailing quote character at the end of the string literal.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Pressing the quote key twice at the end of a string leaves an extra unclosed quote mark after the string ends, triggering an unterminated string SyntaxError.",
@@ -3943,24 +3656,22 @@
   },
   {
     "id": "PY-QUOTES-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "quotes",
     "title": "Using backticks (`...`) instead of quotes ('...' or \"...\") for strings",
     "detect_type": "regex",
     "detect_match": "`[^`\\n]*`",
     "interpretation": "Replace backtick delimiters (`...`) with single or double quotes (or an f-string if '${...}' interpolation is present).",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Backticks (`) are used for template strings in JavaScript, not in Python 3. Wrap string literals in single quotes (' ') or double quotes (\" \").",
@@ -3970,24 +3681,22 @@
   },
   {
     "id": "PY-OPERATORS-016",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using '..' or '...' range operator (1..10) instead of 'range()'",
     "detect_type": "regex",
     "detect_match": "\\b\\d+\\s*\\.\\.\\.?\\s*\\d+\\b",
     "interpretation": "Translate 'start..end' range notation into 'range(start, end)' (or 'range(start, end + 1)' for inclusive '..=').",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Languages like Rust, Ruby, and Lua create ranges with 1..10, whereas Python uses the built-in range(start, stop) function.",
@@ -4003,18 +3712,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(if|elif|else|for|while|def|class)\\b[^#\\n]*\\{\\s*$",
     "interpretation": "Replace opening '{' on control-flow/function headers with ':' and remove matching block-closing '}'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python defines code blocks with a colon (:) and indentation rather than curly braces { }. Curly braces in Python are reserved for dictionaries and sets.",
@@ -4024,24 +3731,22 @@
   },
   {
     "id": "PY-OPERATORS-017",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using C/JS ternary '? :' operator instead of Python's 'a if cond else b'",
     "detect_type": "token_pattern",
     "detect_match": "EXPR OP('?') EXPR OP(':') EXPR",
     "interpretation": "Rewrite 'cond ? true_val : false_val' into Python's conditional expression 'true_val if cond else false_val'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python does not have the '? :' ternary operator. Write conditional expressions in English order: value_if_true if condition else value_if_false.",
@@ -4051,24 +3756,22 @@
   },
   {
     "id": "PY-NAMING-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "naming",
     "title": "Using '$' prefix on variable names ($var) from PHP, Bash, or PowerShell",
     "detect_type": "regex",
     "detect_match": "\\$[A-Za-z_][A-Za-z0-9_]*",
     "interpretation": "Strip leading '$' symbols from variable identifiers.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Unlike PHP, Perl, or Bash, Python variable names never start with a dollar sign ($). Write the variable name directly without '$'.",
@@ -4078,24 +3781,22 @@
   },
   {
     "id": "PY-OTHER-028",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Missing dot '.' between object and method call (e.g. items append(5))",
     "detect_type": "token_pattern",
     "detect_match": "NAME NAME OP('(') ... OP(')')",
     "interpretation": "Insert a dot '.' between the receiver object and method name ('obj.method(...)').",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Calling a method on an object requires a dot (.) connecting the object and the method name, such as items.append(5) rather than items append(5).",
@@ -4105,24 +3806,22 @@
   },
   {
     "id": "PY-INDENTATION-004",
-    "status": "tested",
+    "status": "deferred",
     "category": "indentation",
     "title": "Accidental leading space at the start of a top-level line (unexpected indent)",
     "detect_type": "syntax_error_message",
     "detect_match": "IndentationError: unexpected indent",
     "interpretation": "Strip unexpected leading whitespace from top-level statements that do not follow a colon header.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Top-level statements in Python must start at column 1 with zero spaces in front of them. Even a single stray space before the first line causes an IndentationError.",
@@ -4132,24 +3831,22 @@
   },
   {
     "id": "PY-OPERATORS-018",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Reversed compound assignment operator ('=+', '=-', '=*') resetting variable",
     "detect_type": "regex",
     "detect_match": "\\b[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*(\\+|-)\\s*[0-9A-Za-z_]",
     "interpretation": "Rewrite '=+' / '=-' to '+=' / '-=' when incrementing or decrementing an existing numeric variable.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Writing 'count =+ 1' is valid Python for 'count = (+1)', which overwrites count with 1 instead of adding 1! Put the arithmetic operator before the equals sign: 'count += 1'.",
@@ -4159,24 +3856,22 @@
   },
   {
     "id": "PY-KEYWORDS-017",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Writing a condition directly after 'else' (else x < 5: instead of elif x < 5:)",
     "detect_type": "regex",
     "detect_match": "^\\s*else\\s+(?!if\\b)[^:#\\n]+:",
     "interpretation": "Replace 'else <condition>:' with 'elif <condition>:' (or remove the condition if a catch-all 'else:' is intended).",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "'else:' is a catch-all fallback that never takes a condition. Whenever you want to test another condition, use 'elif condition:'.",
@@ -4186,24 +3881,22 @@
   },
   {
     "id": "PY-TYPES-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Referencing zero-argument built-in or method without '()' (e.g. name = input)",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('=') (NAME('input')|NAME('exit')|NAME('quit')|EXPR DOT (lower|upper|strip|clear|pop|copy)) NEWLINE",
     "interpretation": "Append '()' to invoke zero-argument functions or methods like 'input()' and '.lower()' instead of binding the function object.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Writing 'name = input' without parentheses stores the built-in input function itself in 'name' rather than asking the user for text. Add () to call the function: input().",
@@ -4213,24 +3906,22 @@
   },
   {
     "id": "PY-OTHER-029",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Writing an assignment statement inside 'print(x = 5)'",
     "detect_type": "syntax_error_message",
     "detect_match": "TypeError: '[^']+' is an invalid keyword argument for print\\(\\)",
     "interpretation": "Split the assignment onto its own line before calling 'print(x)' (or use walrus operator 'print(x := 5)').",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Inside function parentheses, 'x = 5' is interpreted as passing a keyword argument named 'x', which print() does not accept. Assign the variable on a separate line before printing it.",
@@ -4240,24 +3931,22 @@
   },
   {
     "id": "PY-OPERATORS-019",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Reversed assignment target on the right-hand side (e.g. 5 = x or a + b = c)",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: cannot assign to (literal|expression|operator)",
     "interpretation": "Swap the left-hand and right-hand sides so the target variable name sits on the left of '='.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Assignment in Python always flows from right to left: the variable receiving the value must be on the left of '=', and the value or formula goes on the right.",
@@ -4267,24 +3956,22 @@
   },
   {
     "id": "PY-TYPES-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "types",
     "title": "Chained assignment sharing one mutable object across variables (a = b = [])",
     "detect_type": "token_pattern",
     "detect_match": "NAME OP('=') NAME OP('=') (OP('[') OP(']')|OP('{') OP('}')|NAME('set') OP('(') OP(')'))",
     "interpretation": "Split chained mutable initialisation into separate assignments so each variable gets its own independent list or dict.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       }
     },
     "explain": "Chained assignment 'a = b = []' evaluates [] once and binds both names to the exact same list in memory—appending to 'a' also modifies 'b'. Initialise mutable collections on separate lines.",
@@ -4294,24 +3981,22 @@
   },
   {
     "id": "PY-KEYWORDS-018",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Using 'return' outside of a function definition",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: 'return' outside function",
     "interpretation": "Wrap the code in a 'def' function or replace top-level 'return' with 'print()' / 'sys.exit()'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "The 'return' keyword can only appear inside a function defined with 'def'. At the top level of a script, use print() to display a value or sys.exit() to stop execution.",
@@ -4321,24 +4006,22 @@
   },
   {
     "id": "PY-INDENTATION-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "indentation",
     "title": "Misaligned 'elif' or 'else' block not matching its opening 'if' indentation",
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: invalid syntax.*(elif|else)|IndentationError: unindent does not match any outer indentation level",
     "interpretation": "Align 'elif' and 'else' to the exact same indentation column as their matching 'if' statement.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "An 'elif' or 'else' clause must line up at the exact same indentation level as the 'if' statement it belongs to—never indented inside the 'if' body.",
@@ -4348,24 +4031,22 @@
   },
   {
     "id": "PY-OTHER-030",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Unconditional 'while True:' loop with no 'break' or 'return' exit path",
     "detect_type": "token_pattern",
     "detect_match": "WHILE NAME('True') COLON ... body lacks BREAK, RETURN, RAISE, or sys.exit",
     "interpretation": "Add a conditional 'break' or 'return' statement inside the 'while True:' loop so it can terminate.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "A 'while True:' loop will run forever unless its body contains an exit statement such as 'break' or 'return' inside an 'if' check.",
@@ -4381,18 +4062,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(try|except\\b[^:#\\n]*|finally|with\\b[^:#\\n]+)\\s*(?:#.*)?$",
     "interpretation": "Append the missing ':' at the end of 'try', 'except', 'finally', or 'with' header lines.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Every compound block header in Python—including try:, except:, finally:, and with ... as ...:—must end with a colon (:).",
@@ -4402,24 +4081,22 @@
   },
   {
     "id": "PY-COLON-008",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Missing colon after 'match' or 'case' header",
     "detect_type": "regex",
     "detect_match": "^\\s*(match|case)\\s+[^:#\\n]+(?<!:)\\s*(?:#.*)?$",
     "interpretation": "Insert ':' at the end of 'match <subject>:' and 'case <pattern>:' headers.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Both the outer 'match' statement and every inner 'case' branch require a trailing colon (:) before their indented block.",
@@ -4429,24 +4106,22 @@
   },
   {
     "id": "PY-COLON-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Missing colon in 'lambda' expression (lambda x x + 1)",
     "detect_type": "token_pattern",
     "detect_match": "KEYWORD('lambda') NAME+ EXPR without OP(':')",
     "interpretation": "Insert ':' between the lambda parameter list and its return expression.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Anonymous lambda functions separate their parameters from the returned expression with a colon (:), e.g. lambda x: x + 1.",
@@ -4456,24 +4131,22 @@
   },
   {
     "id": "PY-COLON-010",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Missing colon in list/string slice notation (items[1 4])",
     "detect_type": "token_pattern",
     "detect_match": "TARGET OP('[') INT INT OP(']')",
     "interpretation": "Insert a slice colon ':' between adjacent start and stop integers inside subscript brackets.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Slicing a range of items from a list or string requires a colon between the start and stop positions: items[1:4].",
@@ -4489,18 +4162,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(if|elif|else|for|while|def|class|try|except|finally|with|match|case)\\b[^#\\n]*::\\s*(?:#.*)?$",
     "interpretation": "Collapse the trailing double colon '::' on block headers into a single ':'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Block headers end with a single colon (:). Pressing the colon key twice (::) causes a SyntaxError.",
@@ -4510,24 +4181,22 @@
   },
   {
     "id": "PY-COLON-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "colon",
     "title": "Colon placed immediately after keyword before condition (if: x > 0)",
     "detect_type": "regex",
     "detect_match": "^\\s*(if|elif|for|while|def|class|with|except|match|case)\\s*:\\s*[^#\\s]+",
     "interpretation": "Move the colon from right after the keyword to the end of the header line.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "The colon belongs at the very end of the condition or function header, not immediately after 'if' or 'def'.",
@@ -4537,24 +4206,22 @@
   },
   {
     "id": "PY-SPELLING-018",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt exception handling keyword (excep, excpet, finaly, fianlly, rasie, asert)",
     "detect_type": "regex",
     "detect_match": "^\\s*(excep|excpet|excetp|finaly|fianlly|finallly|rasie|riase|asert|assret)\\b",
     "interpretation": "Correct the exception/assertion keyword spelling to 'except', 'finally', 'raise', or 'assert'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Exception and assertion statements must be spelt 'except', 'finally' (with two l's), 'raise', and 'assert' (with two s's).",
@@ -4564,24 +4231,22 @@
   },
   {
     "id": "PY-SPELLING-019",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt context/scope/pass keyword (wiht, wtih, pas, golbal, gloabl, lamdba, lamda)",
     "detect_type": "regex",
     "detect_match": "\\b(wiht|wtih|golbal|gloabl|nonlcocal|nolocal|lamdba|labmda|lamda)\\b|^\\s*pas\\s*(?:#.*)?$",
     "interpretation": "Correct the keyword spelling to 'with', 'pass', 'global', 'nonlocal', or 'lambda'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Watch out for common letter transpositions in keywords like 'with' (not wiht), 'pass' (two s's), 'global' (not golbal), and 'lambda' (with a 'b').",
@@ -4591,24 +4256,22 @@
   },
   {
     "id": "PY-SPELLING-020",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt logical operator keyword (adn, nad, nto, ont)",
     "detect_type": "regex",
     "detect_match": "\\b(adn|nad|nto|ont)\\b",
     "interpretation": "Replace 'adn'/'nad' with 'and' and 'nto'/'ont' with 'not' inside boolean expressions.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Boolean operators in Python are spelt 'and', 'or', and 'not'. Typing 'adn' or 'nto' causes a SyntaxError.",
@@ -4618,24 +4281,22 @@
   },
   {
     "id": "PY-SPELLING-021",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt 'async', 'await', 'match', or 'case' keyword (asnyc, awiat, mtach, caes)",
     "detect_type": "regex",
     "detect_match": "\\b(asnyc|aync|asycn|awiat|awiit|mtach|macth|caes|csae)\\b",
     "interpretation": "Correct modern Python keywords to 'async', 'await', 'match', or 'case'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Async and pattern-matching keywords must be spelt 'async', 'await', 'match', and 'case'.",
@@ -4645,24 +4306,22 @@
   },
   {
     "id": "PY-SPELLING-022",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt standard built-in helper (enumarate, sroted, revresed, isinstace, opne, fromat)",
     "detect_type": "regex",
     "detect_match": "\\b(enumarate|enumrate|sroted|revresed|isinstace|isintance|opne|fromat|fomrat|ruond)\\s*\\(",
     "interpretation": "Replace misspelt built-in helper call with 'enumerate()', 'sorted()', 'reversed()', 'isinstance()', 'open()', 'format()', or 'round()'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Common built-in helpers like enumerate(), sorted(), isinstance(), and open() must be spelt accurately to avoid a NameError.",
@@ -4672,24 +4331,22 @@
   },
   {
     "id": "PY-SPELLING-023",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt collection or string method (.apend, .splt, .repalce, .jion, .valuse, .itmes)",
     "detect_type": "regex",
     "detect_match": "\\.(apend|appedn|extned|isner|insret|remvoe|rmove|splt|spilt|jion|repalce|relpace|valuse|kyes|itmes)\\s*\\(",
     "interpretation": "Correct the method name to '.append()', '.extend()', '.insert()', '.remove()', '.split()', '.join()', '.replace()', '.values()', '.keys()', or '.items()'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Misspelling a method name such as .apend() instead of .append() or .splt() instead of .split() raises an AttributeError.",
@@ -4699,24 +4356,22 @@
   },
   {
     "id": "PY-SPELLING-024",
-    "status": "tested",
+    "status": "deferred",
     "category": "spelling",
     "title": "Misspelt dunder method or guard (__inti__, _init_, __mian__, _main_, __str_)",
     "detect_type": "regex",
     "detect_match": "\\b(_init_|__init_|_init__|__inti__|__int__|__mian__|_main_|__main_|_str_|__str_|_len_)\\b",
     "interpretation": "Normalise special double-underscore names to '__init__', '__main__', '__str__', or '__len__'.",
+    "penalty": 1,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Special 'dunder' names like __init__ and __main__ require two underscores on BOTH sides and exact spelling—otherwise Python treats them as ordinary names and never runs your constructor or main guard.",
@@ -4726,24 +4381,22 @@
   },
   {
     "id": "PY-EXCEPTIONS-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "exceptions",
     "title": "Cross-language exception keyword ('catch', 'throw', 'final') instead of 'except', 'raise', 'finally'",
     "detect_type": "regex",
     "detect_match": "^\\s*(catch|throw|final)\\b",
     "interpretation": "Translate 'catch' to 'except', 'throw' to 'raise', and 'final' to 'finally'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Java, C++, and JavaScript use 'catch' and 'throw', whereas Python uses 'except' and 'raise'.",
@@ -4753,24 +4406,22 @@
   },
   {
     "id": "PY-OOP-009",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Using 'this' instead of 'self' inside class methods",
     "detect_type": "token_pattern",
     "detect_match": "CLASS ... DEF NAME OP('(') NAME('this') | NAME('this') DOT NAME inside CLASS",
     "interpretation": "Rename 'this' to Python's standard instance parameter 'self' inside class methods.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Unlike Java, C++, or JavaScript, Python does not have an implicit 'this' keyword—the first parameter of an instance method is explicitly named 'self'.",
@@ -4780,24 +4431,22 @@
   },
   {
     "id": "PY-OOP-010",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Using 'new ClassName()' instead of calling 'ClassName()' directly",
     "detect_type": "regex",
     "detect_match": "\\bnew\\s+[A-Za-z_][A-Za-z0-9_.]*\\s*\\(",
     "interpretation": "Remove the 'new' keyword so the class is instantiated directly via 'ClassName(...)'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python has no 'new' operator. Create an instance of a class simply by calling the class like a function: User(\"Dev\").",
@@ -4807,24 +4456,22 @@
   },
   {
     "id": "PY-OOP-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Using 'extends' or 'implements' in class inheritance header instead of parentheses",
     "detect_type": "regex",
     "detect_match": "^\\s*class\\s+[A-Za-z_][A-Za-z0-9_]*\\s+(extends|implements)\\s+[A-Za-z_][A-Za-z0-9_.,\\s]*:",
     "interpretation": "Rewrite 'class Child extends Parent:' into Python inheritance syntax 'class Child(Parent):'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python specifies parent classes inside parentheses after the class name—class Dog(Animal):—rather than using 'extends' or 'implements'.",
@@ -4834,24 +4481,22 @@
   },
   {
     "id": "PY-OOP-012",
-    "status": "tested",
+    "status": "deferred",
     "category": "oop",
     "title": "Using Java/C++ access modifiers ('public', 'private', 'protected', 'static') before 'def'",
     "detect_type": "regex",
     "detect_match": "^\\s*(public|private|protected)\\s+(static\\s+)?(def|class)\\b",
     "interpretation": "Strip access modifier keywords and use a leading underscore ('_helper') convention for internal methods.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python does not use 'public', 'private', or 'protected' keywords. By convention, prefix internal attributes or methods with a single underscore (e.g. _secret).",
@@ -4861,24 +4506,22 @@
   },
   {
     "id": "PY-IMPORTS-005",
-    "status": "tested",
+    "status": "deferred",
     "category": "imports",
     "title": "Cross-language import directive ('#include', 'require', 'using') instead of 'import'",
     "detect_type": "regex",
     "detect_match": "^\\s*(#include|require|using)\\s+[<\\\"']?[A-Za-z_][A-Za-z0-9_.]*[>\\\"']?",
     "interpretation": "Translate '#include' / 'require' / 'using' statements into Python's 'import <module>'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python loads modules using 'import module_name' (or 'from module import name'), rather than #include, require(), or using.",
@@ -4888,24 +4531,22 @@
   },
   {
     "id": "PY-IMPORTS-006",
-    "status": "tested",
+    "status": "deferred",
     "category": "imports",
     "title": "Missing comma between multiple modules on one 'import' line (import os sys)",
     "detect_type": "regex",
     "detect_match": "^\\s*import\\s+[A-Za-z_][A-Za-z0-9_.]*\\s+(?!as\\b)[A-Za-z_][A-Za-z0-9_.]*",
     "interpretation": "Insert commas between module names ('import os, sys') or split onto separate import lines.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Importing multiple modules on one line requires commas between their names (e.g. import os, sys), or preferably one import per line.",
@@ -4921,18 +4562,16 @@
     "detect_type": "regex",
     "detect_match": "^\\s*(if|elif|for|while|return|import|from|def|class|not|in)[A-Za-z0-9_]+\\b",
     "interpretation": "Insert a space separating the glued Python keyword from the following identifier or literal.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Keywords like if, for, while, return, and import must be separated from the next word or value by a space (e.g. 'return x', not 'returnx').",
@@ -4942,24 +4581,22 @@
   },
   {
     "id": "PY-KEYWORDS-020",
-    "status": "tested",
+    "status": "deferred",
     "category": "keywords",
     "title": "Missing 'in' keyword in a 'for' loop header (for i range(5):)",
     "detect_type": "regex",
     "detect_match": "^\\s*for\\s+[A-Za-z_][A-Za-z0-9_]*\\s+(?!in\\b)[A-Za-z_\\[(\\{]",
     "interpretation": "Insert the 'in' keyword between the loop target variable and the iterable expression.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Every Python 'for' loop follows the pattern 'for item in sequence:'. Make sure you include the word 'in' before the list or range().",
@@ -4969,24 +4606,22 @@
   },
   {
     "id": "PY-OPERATORS-020",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using '<>' instead of '!=' for inequality comparison",
     "detect_type": "regex",
     "detect_match": "<>",
     "interpretation": "Replace legacy/SQL inequality operator '<>' with Python 3's '!='.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "The diamond operator '<>' was removed in Python 3. Always use '!=' to check whether two values are not equal.",
@@ -4996,24 +4631,22 @@
   },
   {
     "id": "PY-OPERATORS-021",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using bitwise '~' instead of logical 'not' for boolean negation",
     "detect_type": "token_pattern",
     "detect_match": "(IF|WHILE) OP('~') (NAME|BOOL_EXPR)",
     "interpretation": "Replace bitwise inversion '~' on boolean conditions with logical 'not'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 2
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "The tilde operator (~) performs bitwise two's-complement inversion on integers (~True evaluates to -2, which is still truthy!). Use 'not' to negate boolean values.",
@@ -5023,24 +4656,22 @@
   },
   {
     "id": "PY-OPERATORS-022",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Using '=' instead of 'in' inside a 'for' loop header (for item = items:)",
     "detect_type": "regex",
     "detect_match": "^\\s*for\\s+[A-Za-z_][A-Za-z0-9_]*\\s*=\\s*[^:#\\n]+:",
     "interpretation": "Replace '=' in the 'for' loop header with 'in'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Python 'for' loops iterate over collections using 'in' (for x in items:), not '='.",
@@ -5050,24 +4681,22 @@
   },
   {
     "id": "PY-OPERATORS-023",
-    "status": "tested",
+    "status": "deferred",
     "category": "operators",
     "title": "Accidental space splitting a two-character operator ('= =', '! =', '< =', '> =', '+ =', '* *')",
     "detect_type": "regex",
     "detect_match": "(=\\s+=|!\\s+=|<\\s+=|>\\s+=|\\+\\s+=|-\\s+=|\\*\\s+=|/\\s+=|\\*\\s+\\*)",
     "interpretation": "Join split two-character operators ('==', '!=', '<=', '>=', '+=', '-=', '*=', '/=', '**') by removing the inner space.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Multi-character operators like ==, !=, <=, >=, +=, and ** must be typed with no space between the two symbols.",
@@ -5083,18 +4712,16 @@
     "detect_type": "token_pattern",
     "detect_match": "CALLABLE_NAME (STRING|NUMBER|NAME) OP(')') without matching OP('(')",
     "interpretation": "Insert the missing opening '(' immediately after the function name.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Function calls need both an opening parenthesis '(' right after the function name and a closing ')' at the end: print(\"hi\").",
@@ -5104,24 +4731,22 @@
   },
   {
     "id": "PY-BRACKETS-011",
-    "status": "tested",
+    "status": "deferred",
     "category": "brackets",
     "title": "Using square brackets '[]' instead of parentheses '()' to call a function",
     "detect_type": "token_pattern",
     "detect_match": "FUNC_OR_BUILTIN_NAME OP('[') ... OP(']')",
     "interpretation": "Replace square brackets '[...]' on a function or built-in call with round parentheses '(...)'.",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Square brackets [ ] are for indexing and lists, whereas round brackets ( ) are used to call functions like print(...) and range(...).",
@@ -5131,24 +4756,22 @@
   },
   {
     "id": "PY-OTHER-031",
-    "status": "tested",
+    "status": "deferred",
     "category": "other",
     "title": "Missing comma between parameters in a 'def' function signature",
     "detect_type": "token_pattern",
     "detect_match": "DEF NAME OP('(') NAME NAME ... OP(')') COLON",
     "interpretation": "Insert a separating comma ',' between parameter names inside 'def func(a, b):'.",
+    "penalty": 3,
     "levels": {
       "gentle": {
-        "decision": "accept",
-        "penalty": 0
+        "decision": "accept"
       },
       "standard": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       }
     },
     "explain": "Parameter names inside a function definition must be separated by commas: def add(a, b):.",
@@ -5164,23 +4787,125 @@
     "detect_type": "syntax_error_message",
     "detect_match": "SyntaxError: (unterminated triple-quoted string literal|EOF while scanning triple-quoted string literal)",
     "interpretation": "Flag the unclosed triple-quoted block so the user supplies the matching closing ''' or \"\"\".",
+    "penalty": 2,
     "levels": {
       "gentle": {
-        "decision": "warn",
-        "penalty": 1
+        "decision": "warn"
       },
       "standard": {
-        "decision": "refuse",
-        "penalty": 2
+        "decision": "refuse"
       },
       "strict": {
-        "decision": "refuse",
-        "penalty": 3
+        "decision": "refuse"
       }
     },
     "explain": "Multi-line strings and docstrings opened with \"\"\" or ''' must be closed with the exact same three-quote sequence before the file ends.",
     "wrong_example": "def info():\n    \"\"\"Prints app info.\n    print(\"v1.0\")",
     "right_example": "def info():\n    \"\"\"Prints app info.\"\"\"\n    print(\"v1.0\")",
     "source": "handwritten"
+  },
+  {
+    "id": "PY-SUSP-001",
+    "status": "tested",
+    "track": "suspicious",
+    "category": "operators",
+    "title": "Used =+ instead of +=",
+    "detect_type": "token_pattern",
+    "detect_match": "NAME OP('=') OP('+')",
+    "interpretation": "Warn that =+ assigns a positive value instead of adding to the variable (+=).",
+    "penalty": 0,
+    "levels": {
+      "gentle": {
+        "decision": "warn"
+      },
+      "standard": {
+        "decision": "warn"
+      },
+      "strict": {
+        "decision": "warn"
+      }
+    },
+    "explain": "In Python, `+=` adds to a variable. Writing `=+` just assigns a positive number and overwrites the old value.",
+    "wrong_example": "total = 0\ntotal =+ 5",
+    "right_example": "total = 0\ntotal += 5",
+    "source": "forgiving-engine"
+  },
+  {
+    "id": "PY-SUSP-002",
+    "status": "tested",
+    "track": "suspicious",
+    "category": "operators",
+    "title": "Used =- instead of -=",
+    "detect_type": "token_pattern",
+    "detect_match": "NAME OP('=') OP('-')",
+    "interpretation": "Warn that =- assigns a negative value instead of subtracting from the variable (-=).",
+    "penalty": 0,
+    "levels": {
+      "gentle": {
+        "decision": "warn"
+      },
+      "standard": {
+        "decision": "warn"
+      },
+      "strict": {
+        "decision": "warn"
+      }
+    },
+    "explain": "In Python, `-=` subtracts from a variable. Writing `=-` just assigns a negative number and overwrites the old value.",
+    "wrong_example": "total = 0\ntotal =- 5",
+    "right_example": "total = 0\ntotal -= 5",
+    "source": "forgiving-engine"
+  },
+  {
+    "id": "PY-SUSP-003",
+    "status": "tested",
+    "track": "suspicious",
+    "category": "operators",
+    "title": "Comparison == used as a standalone statement",
+    "detect_type": "token_pattern",
+    "detect_match": "NEWLINE NAME OP('==') EXPR NEWLINE",
+    "interpretation": "Warn that a standalone == comparison does not change anything or assign a value.",
+    "penalty": 0,
+    "levels": {
+      "gentle": {
+        "decision": "warn"
+      },
+      "standard": {
+        "decision": "warn"
+      },
+      "strict": {
+        "decision": "warn"
+      }
+    },
+    "explain": "Writing `x == 5` on its own line only checks if they are equal and throws away the result. Did you mean `x = 5` to assign it?",
+    "wrong_example": "x = 1\nx == 5",
+    "right_example": "x = 5",
+    "source": "forgiving-engine"
+  },
+  {
+    "id": "PY-SUSP-004",
+    "status": "tested",
+    "track": "suspicious",
+    "category": "other",
+    "title": "Unnecessary semicolon at end of line",
+    "detect_type": "token_pattern",
+    "detect_match": "OP(';') NEWLINE",
+    "interpretation": "Warn that Python does not need semicolons at the end of a line.",
+    "penalty": 0,
+    "levels": {
+      "gentle": {
+        "decision": "warn"
+      },
+      "standard": {
+        "decision": "warn"
+      },
+      "strict": {
+        "decision": "warn"
+      }
+    },
+    "explain": "Python uses newlines instead of semicolons (`;`) to end statements.",
+    "wrong_example": "x = 5;",
+    "right_example": "x = 5",
+    "source": "forgiving-engine"
   }
 ]

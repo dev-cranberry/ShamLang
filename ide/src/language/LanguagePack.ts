@@ -17,6 +17,7 @@ export interface ForgivingEvaluationSummary {
   runId: number;
   shouldRun: boolean;
   attemptScore: number;
+  deductions: Array<{ title: string; points: number; line: number; exemptFromCap?: boolean }>;
   budgetExhausted: boolean;
 }
 

@@ -134,19 +134,22 @@ function generateCandidates(failingLine: string): RepairCandidate[] {
     }
   }
 
-  // 6. Replace near-miss word with keyword/builtin at edit distance 1 or 2
+  // 6. Replace near-miss word with keyword/builtin within distance limits:
+  // never rename <= 2 chars; max distance 1 for <= 5 chars, 2 for > 5 chars.
   // Never flag valid keywords, core built-ins, or defined names.
   const builtinSet = new Set<string>(PYTHON_CORE_BUILTINS);
   identRegex.lastIndex = 0;
   while ((match = identRegex.exec(codePart)) !== null) {
     const word = match[0];
+    if (word.length <= 2) continue;
     if (PYTHON_KEYWORDS.has(word) || builtinSet.has(word)) continue;
+    const maxDist = word.length <= 5 ? 1 : 2;
     const start = match.index;
     const end = start + word.length;
     for (const target of ALL_KEYWORDS_AND_BUILTINS) {
       if (target === word) continue;
       const dist = levenshteinDistance(word.toLowerCase(), target.toLowerCase());
-      if (dist === 1 || dist === 2) {
+      if (dist >= 1 && dist <= maxDist) {
         add(
           dist,
           `Replace '${word}' with '${target}'`,

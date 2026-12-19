@@ -461,6 +461,7 @@ export class PythonPack implements LanguagePack {
         runId: msg.runId,
         shouldRun: msg.shouldRun,
         attemptScore: msg.attemptScore,
+        deductions: msg.deductions,
         budgetExhausted: msg.budgetExhausted,
       };
       for (const listener of this.forgivingEvaluationListeners) {

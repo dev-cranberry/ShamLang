@@ -1,7 +1,19 @@
-import type { ForgivingOutcome } from './types';
+import type { ErrorDirectoryRecord, StrictnessLevel } from './types';
+import type { ConfirmedMistake, Outcome, RunTrace, VerifiedEdit } from './verifier';
 
-export const GENERIC_REPAIR_PENALTY = 2;
-export const UNCLASSIFIED_BLOCK_PENALTY = 5;
+// PROVISIONAL: pending founder approval
+export const SCORING_CONFIG = {
+  UNCLASSIFIED_BLOCK_PENALTY: 5,
+  GENERIC_REPAIR_PENALTY: 2,
+  PER_TYPE_CAP: 5,
+  MIN_REPEAT_PENALTY: 1,
+  STARTING_SCORE: 100,
+} as const;
+
+// PROVISIONAL: pending founder approval
+export const UNCLASSIFIED_BLOCK_PENALTY = SCORING_CONFIG.UNCLASSIFIED_BLOCK_PENALTY;
+// PROVISIONAL: pending founder approval
+export const GENERIC_REPAIR_PENALTY = SCORING_CONFIG.GENERIC_REPAIR_PENALTY;
 
 export interface RunScoreDeduction {
   title: string;
@@ -13,57 +25,6 @@ export interface RunScoreDeduction {
 export interface RunScoreSummary {
   score: number;
   deductions: RunScoreDeduction[];
-}
-
-/**
- * Computes the student's attemptScore starting from 100 and deducting each
- * verifier-confirmed mistake's penalty. Strictness level and whether a fix was
- * applied never affect the charge.
- */
-export function computeRunScore(outcomes: readonly ForgivingOutcome[]): RunScoreSummary {
-  let score = 100;
-  const deductions: RunScoreDeduction[] = [];
-
-  for (const outcome of outcomes) {
-    if (outcome.kind === 'directory_match') {
-      const points = Math.max(0, outcome.penalty);
-      score = Math.max(0, score - points);
-      if (points > 0) {
-        deductions.push({
-          title: outcome.record.title,
-          points,
-          line: outcome.line,
-        });
-      }
-    } else if (outcome.kind === 'generic_repair') {
-      const points = Math.max(0, outcome.penalty ?? GENERIC_REPAIR_PENALTY);
-      score = Math.max(0, score - points);
-      if (points > 0) {
-        deductions.push({
-          title: outcome.description,
-          points,
-          line: outcome.line,
-        });
-      }
-    } else if (outcome.kind === 'unresolved') {
-      if (outcome.budgetExhausted) {
-        continue;
-      }
-      const points = Math.max(0, outcome.penalty);
-      score = Math.max(0, score - points);
-      if (points > 0) {
-        const line = outcome.line ?? 1;
-        deductions.push({
-          title: `Python couldn't understand line ${line}`,
-          points,
-          line,
-          exemptFromCap: true,
-        });
-      }
-    }
-  }
-
-  return { score, deductions };
 }
 
 export type EpisodeStatus = 'active' | 'submitted' | 'abandoned';
@@ -98,7 +59,7 @@ export interface TeacherClassSummary {
  * - Monotonic non-increasing by construction
  */
 export class EpisodeScorer {
-  private episodeTotal = 100;
+  private episodeTotal: number = SCORING_CONFIG.STARTING_SCORE;
   private lastAttemptScore: number | null = null;
   private submittedAttemptScore: number | null = null;
   private attemptCount = 0;
@@ -108,7 +69,10 @@ export class EpisodeScorer {
     if (this.status !== 'active') {
       return this.getSnapshot();
     }
-    const clampedScore = Math.max(0, Math.min(100, attemptScore));
+    const clampedScore = Math.max(
+      0,
+      Math.min(SCORING_CONFIG.STARTING_SCORE, attemptScore)
+    );
     // Minimum attemptScore in the episode: monotonic non-increasing and idempotent.
     this.episodeTotal = Math.min(this.episodeTotal, clampedScore);
     this.lastAttemptScore = clampedScore;
@@ -121,12 +85,12 @@ export class EpisodeScorer {
       this.status = 'submitted';
       this.submittedAttemptScore =
         finalAttemptScore !== undefined
-          ? Math.max(0, Math.min(100, finalAttemptScore))
-          : (this.lastAttemptScore ?? 100);
+          ? Math.max(0, Math.min(SCORING_CONFIG.STARTING_SCORE, finalAttemptScore))
+          : (this.lastAttemptScore ?? SCORING_CONFIG.STARTING_SCORE);
     }
     return {
       episodeTotal: this.episodeTotal,
-      submittedAttemptScore: this.submittedAttemptScore ?? 100,
+      submittedAttemptScore: this.submittedAttemptScore ?? SCORING_CONFIG.STARTING_SCORE,
     };
   }
 
@@ -135,12 +99,12 @@ export class EpisodeScorer {
       this.status = 'abandoned';
       this.submittedAttemptScore =
         finalAttemptScore !== undefined
-          ? Math.max(0, Math.min(100, finalAttemptScore))
-          : (this.lastAttemptScore ?? 100);
+          ? Math.max(0, Math.min(SCORING_CONFIG.STARTING_SCORE, finalAttemptScore))
+          : (this.lastAttemptScore ?? SCORING_CONFIG.STARTING_SCORE);
     }
     return {
       episodeTotal: this.episodeTotal,
-      submittedAttemptScore: this.submittedAttemptScore ?? 100,
+      submittedAttemptScore: this.submittedAttemptScore ?? SCORING_CONFIG.STARTING_SCORE,
     };
   }
 
@@ -153,6 +117,138 @@ export class EpisodeScorer {
       status: this.status,
     };
   }
+}
+
+export interface FinalizeInput {
+  readonly mistakes: readonly ConfirmedMistake[];
+  readonly directory: ReadonlyMap<string, ErrorDirectoryRecord>;
+  readonly strictness: StrictnessLevel;
+  readonly shouldRun: boolean;
+  readonly finalCode: string | null;
+  readonly needsConfirmation: readonly VerifiedEdit[];
+  readonly budgetExhausted: boolean;
+  readonly inputLength: number;
+  readonly oracleError: {
+    readonly errorType: string;
+    readonly line: number | null;
+    readonly message: string;
+  } | null;
+  readonly candidatesTested: number;
+  readonly episodeScorer?: EpisodeScorer;
+}
+
+export interface FinalizeResult {
+  readonly outcome: Outcome;
+  readonly scoreSummary: RunScoreSummary;
+}
+
+/**
+ * SOLE route to attemptScore and episodeTotal.
+ * - Looks up penalties from the loaded directory (never from ConfirmedMistake).
+ * - Charges every confirmed mistake regardless of budgetExhausted or applied.
+ * - Applies repeat discount: half after first (min 1) for non-zero penalties.
+ * - Applies per-type cap (5), exempting unclassified oracle errors.
+ */
+export function finalize(input: FinalizeInput): FinalizeResult {
+  const seenByType = new Map<string, number>();
+  const chargedByType = new Map<string, number>();
+  const deductions: RunScoreDeduction[] = [];
+  let totalCharge = 0;
+
+  for (const mistake of input.mistakes) {
+    // Note: intentionally NEVER reads mistake.applied and NEVER skips on budgetExhausted.
+    if (mistake.directory_id !== null && !input.directory.has(mistake.directory_id)) {
+      throw new Error(`Unknown directory_id in finalize(): ${mistake.directory_id}`);
+    }
+    const record = mistake.directory_id
+      ? input.directory.get(mistake.directory_id)
+      : undefined;
+
+    let typeKey: string;
+    let basePenalty: number;
+    let title: string;
+    let exemptFromCap = false;
+
+    if (record) {
+      typeKey = record.id;
+      const defaultPenalty = record.track === 'suspicious' ? 0 : 0;
+      basePenalty = Math.max(
+        0,
+        record.penalty ?? record.levels.standard.penalty ?? defaultPenalty
+      );
+      title = record.title;
+    } else if (mistake.kind === 'verified_edit') {
+      typeKey = '__generic_repair__';
+      basePenalty = SCORING_CONFIG.GENERIC_REPAIR_PENALTY;
+      title = mistake.signature;
+    } else {
+      typeKey = '__unclassified__';
+      basePenalty = SCORING_CONFIG.UNCLASSIFIED_BLOCK_PENALTY;
+      title = `Python couldn't understand line ${mistake.line}`;
+      exemptFromCap = true;
+    }
+
+    const seenCount = seenByType.get(typeKey) ?? 0;
+    seenByType.set(typeKey, seenCount + 1);
+
+    let charge = 0;
+    if (basePenalty > 0) {
+      charge =
+        seenCount === 0
+          ? basePenalty
+          : Math.max(SCORING_CONFIG.MIN_REPEAT_PENALTY, Math.floor(basePenalty / 2));
+
+      if (!exemptFromCap) {
+        const alreadyCharged = chargedByType.get(typeKey) ?? 0;
+        const remaining = Math.max(0, SCORING_CONFIG.PER_TYPE_CAP - alreadyCharged);
+        charge = Math.min(charge, remaining);
+        chargedByType.set(typeKey, alreadyCharged + charge);
+      }
+    }
+
+    totalCharge += charge;
+    if (charge > 0) {
+      deductions.push({
+        title,
+        points: charge,
+        line: mistake.line,
+        exemptFromCap: exemptFromCap || undefined,
+      });
+    }
+  }
+
+  const attemptScore = Math.max(0, SCORING_CONFIG.STARTING_SCORE - totalCharge);
+  const episodeTotal = input.episodeScorer
+    ? input.episodeScorer.recordAttempt(attemptScore).episodeTotal
+    : attemptScore;
+
+  const trace: RunTrace = {
+    version: 1,
+    strictness: input.strictness,
+    inputLength: input.inputLength,
+    oracleError: input.oracleError,
+    candidatesTested: input.candidatesTested,
+    mistakes: input.mistakes,
+    budgetExhausted: input.budgetExhausted,
+    attemptScore,
+    episodeTotal,
+  };
+
+  const outcome: Outcome = {
+    shouldRun: input.shouldRun,
+    finalCode: input.finalCode,
+    mistakes: input.mistakes,
+    needsConfirmation: input.needsConfirmation,
+    budgetExhausted: input.budgetExhausted,
+    attemptScore,
+    episodeTotal,
+    trace,
+  };
+
+  return {
+    outcome,
+    scoreSummary: { score: attemptScore, deductions },
+  };
 }
 
 export function formatTeacherExportCsv(rows: readonly TeacherExportRow[]): string {
