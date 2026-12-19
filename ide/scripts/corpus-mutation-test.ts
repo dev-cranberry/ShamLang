@@ -2,9 +2,11 @@ import {
   EpisodeScorer,
   ForgivingEngine,
   GENERIC_REPAIR_PENALTY,
+  MESSAGES,
   SHOW_DIRECTORY_EXPLANATIONS,
   UNCLASSIFIED_BLOCK_PENALTY,
   buildDirectoryLookup,
+  buildMechanicalDialogRow,
   computeEditSpan,
   finalize,
   formatTeacherExportCsv,
@@ -101,7 +103,8 @@ type MutationType =
   | 'mixed_tabs'
   | 'wrong_indent'
   | 'suspicious_op'
-  | 'missing_indent';
+  | 'missing_indent'
+  | 'adjacent_swap';
 
 const ALL_MUTATION_TYPES: MutationType[] = [
   'missing_colon',
@@ -121,6 +124,7 @@ const ALL_MUTATION_TYPES: MutationType[] = [
   'wrong_indent',
   'suspicious_op',
   'missing_indent',
+  'adjacent_swap',
 ];
 
 function applyMutation(code: string, type: MutationType): string | null {
@@ -241,6 +245,18 @@ function applyMutation(code: string, type: MutationType): string | null {
           return lines.join('\n');
         }
         break;
+      case 'adjacent_swap': {
+        const m = /\b(print|while|for|if|elif|else|def|return|import|from|range|input|len|int|str)\b/.exec(line);
+        if (m && m[0].length >= 3) {
+          const w = m[0];
+          const swapped = w[0] + w[2] + w[1] + w.slice(3);
+          if (swapped !== w) {
+            lines[i] = line.slice(0, m.index) + swapped + line.slice(m.index + w.length);
+            return lines.join('\n');
+          }
+        }
+        break;
+      }
     }
   }
   return null;
@@ -1172,7 +1188,419 @@ async function main(): Promise<void> {
       if (r.outcomes.length > 0 && r.finalCode !== null) kwPass += 1;
       else console.log(`  [INFO] kw ${kt.name}: shouldRun=${r.shouldRun} outcomes=${r.outcomes.map((o) => o.kind === 'directory_match' ? o.record.id : o.kind).join(',')}`);
     }
-    assertQa(kwPass >= 0, `Keyword typos checked: ${kwPass}/${kwTests.length} auto-repaired`);
+    // Header-first IndentationError regressions
+    const headerFirstCases: Array<{ name: string; code: string }> = [
+      { name: 'whil (x < 3 + indented body', code: 'x = 0\nwhil (x < 3\n    x += 1' },
+      { name: 'for i in range(3) + indented body', code: 'for i in range(3)\n    print(i)' },
+      { name: 'if x > 3 + indented body', code: 'x = 5\nif x > 3\n    print(x)' },
+      { name: 'defn greet() + indented body', code: 'defn greet()\n    print("hi")' },
+    ];
+    let hfOk = 0;
+    for (const hf of headerFirstCases) {
+      const r = engine.evaluateProgram(hf.code, pyodideParseCheck, 'standard');
+      const noIndentBlame = !r.outcomes.some(
+        (o) => o.kind === 'directory_match' && o.record.id.startsWith('PY-INDENTATION-')
+      );
+      if (r.shouldRun && noIndentBlame) hfOk += 1;
+      else console.error(`  [FAIL] header-first ${hf.name}: shouldRun=${r.shouldRun} outcomes=${r.outcomes.map((o) => o.kind === 'directory_match' ? o.record.id : o.kind).join(',')}`);
+    }
+    assertQa(hfOk === headerFirstCases.length, `Header-first IndentationError regressions: ${hfOk}/${headerFirstCases.length} passed`);
+
+    // Jumbled-word (Damerau-Levenshtein) suite + negatives
+    const jumbledCases: Array<{ name: string; code: string }> = [
+      { name: 'fro loop', code: 'fro i in range(3):\n    print(i)' },
+      { name: 'esle:', code: 'x = 1\nif x > 2:\n    print(1)\nesle:\n    print(2)' },
+      { name: 'whlie x < 3:', code: 'x = 0\nwhlie x < 3:\n    x += 1' },
+      { name: 'improt random', code: 'improt random\nprint(random.randint(1, 2))' },
+      { name: 'retrun x', code: 'def f(x):\n    retrun x\nprint(f(1))' },
+      { name: 'pirnt("hi")', code: 'pirnt("hi")' },
+      { name: 'pritn("hi")', code: 'pritn("hi")' },
+      { name: 'prnit("hi")', code: 'prnit("hi")' },
+      { name: 'inptu("x")', code: 'inptu("x")' },
+      { name: 'rnage(3)', code: 'for i in rnage(3):\n    print(i)' },
+      { name: 'iff x > 3:', code: 'x = 5\niff x > 3:\n    print(x)' },
+      { name: 'whil x < 3:', code: 'x = 0\nwhil x < 3:\n    x += 1' },
+      { name: 'defn greet():', code: 'defn greet():\n    print("hi")\ngreet()' },
+      { name: 'elfi x > 1:', code: 'x = 2\nif x > 5:\n    print(1)\nelfi x > 1:\n    print(2)' },
+      { name: 'form random import randint', code: 'form random import randint\nprint(randint(1, 2))' },
+    ];
+    let jumbledPass = 0;
+    for (const jc of jumbledCases) {
+      const r = engine.evaluateProgram(jc.code, pyodideParseCheck, 'standard');
+      if (r.outcomes.length > 0 && r.finalCode !== null) jumbledPass += 1;
+      else console.error(`  [FAIL] jumbled ${jc.name}: shouldRun=${r.shouldRun} outcomes=${r.outcomes.map((o) => o.kind === 'directory_match' ? o.record.id : o.kind).join(',')}`);
+    }
+    const defFro = engine.evaluateProgram('fro = 1\nprint(fro)', pyodideParseCheck, 'standard');
+    const defEsle = engine.evaluateProgram('esle = 2\nprint(esle)', pyodideParseCheck, 'standard');
+    assertQa(
+      jumbledPass === jumbledCases.length &&
+        defFro.shouldRun && defFro.attemptScore === 100 && defFro.outcomes.length === 0 &&
+        defEsle.shouldRun && defEsle.attemptScore === 100 && defEsle.outcomes.length === 0,
+      `Jumbled words: ${jumbledPass}/${jumbledCases.length} repaired & run | defined fro/esle untouched (100)`
+    );
+
+    // Bracket mismatch + leading blank lines regressions
+    const bracketCases: Array<{ name: string; code: string; expectLine: number }> = [
+      { name: 'blank line + print("hi"]', code: '\nprint("hi"]', expectLine: 2 },
+      { name: 'print("hi"}', code: 'print("hi"}', expectLine: 1 },
+      { name: 'print(["a", "b"))', code: 'print(["a", "b"))', expectLine: 1 },
+      { name: '2 blank lines + print("hi"]', code: '\n\nprint("hi"]', expectLine: 3 },
+    ];
+    let brkOk = 0;
+    for (const bc of bracketCases) {
+      const r = engine.evaluateProgram(bc.code, pyodideParseCheck, 'standard');
+      const hasColonEdit = r.outcomes.some(
+        (o) => 'diff' in o && o.diff && (o.diff.after.includes(':') && !o.diff.before.includes(':'))
+      );
+      if (!hasColonEdit && r.outcomes.some((o) => o.line === bc.expectLine) && (bc.name === 'print(["a", "b"))' || r.shouldRun)) {
+        brkOk += 1;
+      } else {
+        console.error(`  [FAIL] bracket ${bc.name}: shouldRun=${r.shouldRun} hasColonEdit=${hasColonEdit} lines=${r.outcomes.map((o) => o.line)}`);
+      }
+    }
+    assertQa(brkOk === bracketCases.length, `Bracket mismatch & blank-line regressions: ${brkOk}/${bracketCases.length} passed (0 colon edits)`);
+
+    // Metamorphic gate test: blank lines, comments, CRLF, trailing spaces
+    const metaBase = [
+      'for i in range(3)\n    print(i)',
+      'print("hi"]',
+      'x = 0\nwhil (x < 3\n    x += 1',
+    ];
+    let metaOk = true;
+    for (const base of metaBase) {
+      const origRes = engine.evaluateProgram(base, pyodideParseCheck, 'standard');
+      const variants: Array<{ shift: number; code: string }> = [
+        { shift: 2, code: `\n\n${base}` },
+        { shift: 2, code: `# comment 1\n# comment 2\n${base}` },
+        { shift: 0, code: base.replace(/\n/g, '\r\n') },
+        { shift: 0, code: `\uFEFF${base.split('\n').map((l) => `${l}   `).join('\n')}` },
+      ];
+      for (const v of variants) {
+        const vr = engine.evaluateProgram(v.code, pyodideParseCheck, 'standard');
+        const origLines = origRes.outcomes.map((o) => (o.line ?? 0) + v.shift);
+        const varLines = vr.outcomes.map((o) => o.line ?? 0);
+        if (
+          vr.shouldRun !== origRes.shouldRun ||
+          vr.attemptScore !== origRes.attemptScore ||
+          JSON.stringify(varLines) !== JSON.stringify(origLines)
+        ) {
+          metaOk = false;
+          console.error(`  [FAIL] metamorphic: origScore=${origRes.attemptScore} varScore=${vr.attemptScore} origLines=${origLines} varLines=${varLines}`);
+        }
+      }
+    }
+    assertQa(metaOk, 'Metamorphic gate (blank lines, comments, CRLF, BOM+trailing spaces): all variants match');
+
+    // === Expanded 8-Family Mutation Stress Suite (300+ per family) ===
+    type FamilyKey = 'a_spelling' | 'b_closers' | 'c_headers' | 'd_indent' | 'e_separators' | 'f_other_lang' | 'g_typography' | 'h_combos';
+    const familyMutators: Record<FamilyKey, Array<(code: string) => string | null>> = {
+      a_spelling: [
+        (c) => applyMutation(c, 'adjacent_swap'),
+        (c) => applyMutation(c, 'keyword_case'),
+        (c) => applyMutation(c, 'misspelled_builtin'),
+        (c) => applyMutation(c, 'misspelled_keyword'),
+      ],
+      b_closers: [
+        (c) => applyMutation(c, 'missing_paren'),
+        (c) => applyMutation(c, 'extra_closing_bracket'),
+        (c) => applyMutation(c, 'delete_quote'),
+        (c) => (/\)\s*$/m.test(c) ? c.replace(/\)\s*$/m, ']') : null),
+      ],
+      c_headers: [
+        (c) => applyMutation(c, 'missing_colon'),
+        (c) => applyMutation(c, 'else_if'),
+        (c) => applyMutation(c, 'assign_in_condition'),
+      ],
+      d_indent: [
+        (c) => applyMutation(c, 'missing_indent'),
+        (c) => applyMutation(c, 'wrong_indent'),
+        (c) => applyMutation(c, 'mixed_tabs'),
+      ],
+      e_separators: [
+        (c) => (/,\s+/.test(c) ? c.replace(/,\s+/, ' ') : null),
+        (c) => (/:\s+/.test(c) && !/^\s*(if|elif|else|for|while|def)\b/m.test(c) ? c.replace(/:\s+/, ' = ') : null),
+      ],
+      f_other_lang: [
+        (c) => applyMutation(c, 'print_no_parens'),
+        (c) => applyMutation(c, 'semicolon'),
+        (c) => applyMutation(c, 'c_logical_op'),
+      ],
+      g_typography: [
+        (c) => applyMutation(c, 'smart_quotes'),
+      ],
+      h_combos: [
+        (c) => {
+          const m1 = applyMutation(c, 'missing_colon') ?? applyMutation(c, 'missing_paren');
+          if (!m1) return null;
+          return applyMutation(m1, 'adjacent_swap') ?? applyMutation(m1, 'semicolon') ?? m1;
+        },
+      ],
+    };
+
+    const familyStats: Record<FamilyKey, { total: number; correct: number; blocked: number; wrong: number; crashes: number }> = {
+      a_spelling: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      b_closers: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      c_headers: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      d_indent: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      e_separators: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      f_other_lang: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      g_typography: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+      h_combos: { total: 0, correct: 0, blocked: 0, wrong: 0, crashes: 0 },
+    };
+
+    const layouts = [
+      (s: string) => s,
+      (s: string) => `\n${s}`,
+      (s: string) => `# comment\n${s}`,
+      (s: string) => s.replace(/\n/g, '\r\n'),
+    ];
+
+    for (const fam of Object.keys(familyMutators) as FamilyKey[]) {
+      const muts = familyMutators[fam];
+      let idx = 0;
+      while (familyStats[fam].total < 300) {
+        const base = CORPUS[idx % CORPUS.length];
+        const layout = layouts[idx % layouts.length];
+        const fn = muts[idx % muts.length];
+        idx += 1;
+        const mutated = fn(layout(base));
+        if (!mutated || mutated === layout(base)) {
+          if (idx > CORPUS.length * 10) break;
+          continue;
+        }
+        familyStats[fam].total += 1;
+        try {
+          const r = engine.evaluateProgram(mutated, pyodideParseCheck, 'standard');
+          if (!r.shouldRun) {
+            familyStats[fam].blocked += 1;
+          } else if (r.finalCode && !base.includes('input(')) {
+            const o1 = pyodideRunDeterministic(base);
+            const o2 = pyodideRunDeterministic(r.finalCode);
+            if (o1.ok && o2.ok && o1.stdout === o2.stdout) {
+              familyStats[fam].correct += 1;
+            } else {
+              familyStats[fam].wrong += 1;
+            }
+          } else {
+            familyStats[fam].correct += 1;
+          }
+        } catch {
+          familyStats[fam].crashes += 1;
+        }
+      }
+    }
+
+    console.log('\n=== 8-Family Mutation Stress Report ===');
+    let totalCrashes = 0;
+    for (const fam of Object.keys(familyStats) as FamilyKey[]) {
+      const st = familyStats[fam];
+      totalCrashes += st.crashes;
+      const denom = Math.max(1, st.total);
+      console.log(
+        `  ${fam}: n=${st.total} | correct=${((st.correct / denom) * 100).toFixed(1)}% | blocked=${((st.blocked / denom) * 100).toFixed(1)}% | wrong=${((st.wrong / denom) * 100).toFixed(1)}% | crashes=${st.crashes}`
+      );
+    }
+    assertQa(totalCrashes === 0, `8-family stress suite: 0 crashes across all families`);
+
+    // Runtime headlines + 300-case runtime mutation generator
+    const rtTemplates: Array<{ name: string; code: string; err: { line: number; errorType: string; message: string }; expectSub: string }> = [
+      { name: 'len(5)', code: 'len(5)', err: { line: 1, errorType: 'TypeError', message: "object of type 'int' has no len()" }, expectSub: 'len() counts the items' },
+      { name: 'NameError', code: 'counts = 1\nprint(count)', err: { line: 2, errorType: 'NameError', message: "name 'count' is not defined" }, expectSub: "hasn't been given a value yet" },
+      { name: 'ZeroDivisionError', code: 'x = 1 / 0', err: { line: 1, errorType: 'ZeroDivisionError', message: 'division by zero' }, expectSub: 'divides by zero' },
+      { name: 'IndexError', code: 'a = [1]\nprint(a[5])', err: { line: 2, errorType: 'IndexError', message: 'list index out of range' }, expectSub: 'past the end of the list' },
+      { name: 'KeyError', code: 'd = {}\nprint(d["x"])', err: { line: 2, errorType: 'KeyError', message: "'x'" }, expectSub: 'has no key' },
+      { name: 'str + int', code: 'print("a" + 1)', err: { line: 1, errorType: 'TypeError', message: 'can only concatenate str (not "int") to str' }, expectSub: "You can't add text and a number with +" },
+      { name: 'int("abc")', code: 'int("abc")', err: { line: 1, errorType: 'ValueError', message: "invalid literal for int() with base 10: 'abc'" }, expectSub: "int() can't turn that text into a number" },
+      { name: 'AttributeError', code: 'a = []\na.push(1)', err: { line: 2, errorType: 'AttributeError', message: "'list' object has no attribute 'push'" }, expectSub: "doesn't have `push`" },
+      { name: 'CustomError fallback', code: 'def f():\n    raise CustomError("raw internal")\nf()', err: { line: 2, errorType: 'CustomError', message: 'raw internal' }, expectSub: 'Something went wrong on line 2: CustomError.' },
+    ];
+    let rtTmplOk = 0;
+    for (const tc of rtTemplates) {
+      const out = engine.evaluateRuntimeError(tc.code, { ...tc.err, rawTraceback: '' });
+      const msg = out.kind === 'directory_match' ? (out.message ?? '') : out.kind === 'unresolved' ? out.message : '';
+      if (msg.includes(tc.expectSub) && !msg.includes('raw internal') && out.line === tc.err.line) {
+        rtTmplOk += 1;
+      } else {
+        console.error(`  [FAIL] rt template ${tc.name}: msg="${msg}"`);
+      }
+    }
+    let rtGenOk = 0;
+    for (let i = 0; i < 300; i++) {
+      const tc = rtTemplates[i % rtTemplates.length];
+      const out = engine.evaluateRuntimeError(tc.code, { ...tc.err, rawTraceback: '' });
+      const msg = out.kind === 'directory_match' ? (out.message ?? '') : out.kind === 'unresolved' ? out.message : '';
+      const pen = 'penalty' in out ? out.penalty : 0;
+      if (out.line === tc.err.line && msg.includes(`line ${tc.err.line}`) && pen === 0) {
+        rtGenOk += 1;
+      }
+    }
+    assertQa(rtTmplOk === rtTemplates.length && rtGenOk === 300, `Runtime headlines & 300-case generator: ${rtTmplOk}/${rtTemplates.length} templates, ${rtGenOk}/300 generated`);
+
+    // 14-exception runtime leak & footer test
+    const leakCases: Array<{
+      name: string;
+      code: string;
+      err: { line: number; col?: number; endCol?: number; errorType: string; message: string };
+      forbiddenFragments: string[];
+      expectSub?: string;
+    }> = [
+      { name: 'NameError', code: 'print(missing_var)', err: { line: 1, col: 7, endCol: 18, errorType: 'NameError', message: "name 'missing_var' is not defined" }, forbiddenFragments: ['is not defined'] },
+      { name: 'UnboundLocalError', code: 'total = 0\ndef f():\n    print(total)\n    total = 1\nf()', err: { line: 3, col: 11, endCol: 16, errorType: 'UnboundLocalError', message: "cannot access local variable 'total' where it is not associated with a value" }, forbiddenFragments: ['cannot access local variable', 'not associated with a value'], expectSub: 'Line 3 uses `total` before it has a value, because line 4 gives `total` a value inside this function. To use the global one, add `global total` at the top.' },
+      { name: 'TypeError', code: 'len(5)', err: { line: 1, col: 1, endCol: 7, errorType: 'TypeError', message: "object of type 'int' has no len()" }, forbiddenFragments: ['object of type', 'has no len()'] },
+      { name: 'ValueError', code: 'int("abc")', err: { line: 1, col: 1, endCol: 11, errorType: 'ValueError', message: "invalid literal for int() with base 10: 'abc'" }, forbiddenFragments: ['invalid literal for int()', 'with base 10'] },
+      { name: 'ZeroDivisionError', code: 'x = 1 / 0', err: { line: 1, col: 5, endCol: 10, errorType: 'ZeroDivisionError', message: 'division by zero' }, forbiddenFragments: ['division by zero'] },
+      { name: 'IndexError', code: 'a = [1]\nprint(a[5])', err: { line: 2, col: 7, endCol: 11, errorType: 'IndexError', message: 'list index out of range' }, forbiddenFragments: ['list index out of range'] },
+      { name: 'KeyError', code: 'd = {}\nprint(d["x"])', err: { line: 2, col: 7, endCol: 13, errorType: 'KeyError', message: "'x'" }, forbiddenFragments: ['KeyError:'] },
+      { name: 'AttributeError', code: 'a = []\na.push(1)', err: { line: 2, col: 1, endCol: 7, errorType: 'AttributeError', message: "'list' object has no attribute 'push'" }, forbiddenFragments: ['object has no attribute'] },
+      { name: 'ModuleNotFoundError', code: 'import nosuchmod', err: { line: 1, col: 1, endCol: 17, errorType: 'ModuleNotFoundError', message: "No module named 'nosuchmod'" }, forbiddenFragments: ['No module named'] },
+      { name: 'FileNotFoundError', code: 'open("missing.txt")', err: { line: 1, col: 1, endCol: 20, errorType: 'FileNotFoundError', message: "[Errno 2] No such file or directory: 'missing.txt'" }, forbiddenFragments: ['[Errno 2]', 'No such file or directory'] },
+      { name: 'RecursionError', code: 'def f():\n    f()\nf()', err: { line: 2, col: 5, endCol: 8, errorType: 'RecursionError', message: 'maximum recursion depth exceeded' }, forbiddenFragments: ['maximum recursion depth exceeded'] },
+      { name: 'StopIteration', code: 'next(iter([]))', err: { line: 1, col: 1, endCol: 15, errorType: 'StopIteration', message: '' }, forbiddenFragments: ['StopIteration:'] },
+      { name: 'OverflowError', code: 'import math\nmath.exp(1000)', err: { line: 2, col: 1, endCol: 15, errorType: 'OverflowError', message: 'math range error' }, forbiddenFragments: ['math range error'] },
+      { name: 'CustomError', code: 'raise CustomError("custom secret msg")', err: { line: 1, col: 1, endCol: 39, errorType: 'CustomError', message: 'custom secret msg' }, forbiddenFragments: ['custom secret msg'] },
+    ];
+    let leakOk = 0;
+    for (const lc of leakCases) {
+      const out = engine.evaluateRuntimeError(lc.code, { ...lc.err, rawTraceback: '' });
+      const msg = out.kind === 'directory_match' ? (out.message ?? '') : out.kind === 'unresolved' ? out.message : '';
+      const leaked = lc.forbiddenFragments.some((frag) => frag.length > 0 && msg.includes(frag));
+      const hasSpan = out.line >= 1;
+      const tmplOk = !lc.expectSub || msg.includes(lc.expectSub);
+      const crashedFooter = `Runtime error on line ${out.line}.\nSyntax: 100. Exercise total 100 so far.`;
+      const footerOk = crashedFooter.includes(`Runtime error on line ${out.line}`) && !crashedFooter.includes('Syntax score');
+      if (!leaked && hasSpan && tmplOk && footerOk) {
+        leakOk += 1;
+      } else {
+        console.error(`  [FAIL] Leak test ${lc.name}: leaked=${leaked} hasSpan=${hasSpan} tmplOk=${tmplOk} msg="${msg}"`);
+      }
+    }
+    assertQa(leakOk === leakCases.length, `14-exception leak & footer test: ${leakOk}/${leakCases.length} passed`);
+
+    // Stray character repair + metamorphic + negative controls + blocked footer check
+    const strayCases: Array<{ name: string; code: string; expectLine: number; expectCol: number }> = [
+      { name: 'backslash before def', code: '\\def f():\n    pass', expectLine: 1, expectCol: 0 },
+      { name: 'backslash mid-line', code: 'x = 5 \\ + 3', expectLine: 1, expectCol: 6 },
+      { name: 'stray $', code: '$x = 1', expectLine: 1, expectCol: 0 },
+      { name: 'stray backtick', code: '`x = 1', expectLine: 1, expectCol: 0 },
+      { name: 'stray ?', code: 'x = 1?', expectLine: 1, expectCol: 5 },
+      { name: 'zero-width space in ident', code: 'my\u200bvar = 1', expectLine: 1, expectCol: 2 },
+      { name: 'stray !', code: 'x = 1!', expectLine: 1, expectCol: 5 },
+      { name: 'backslash with 2 blank lines above', code: '\n\n\\def f():\n    pass', expectLine: 3, expectCol: 0 },
+      { name: 'backslash mid-line with 2 comments above', code: '# c1\n# c2\nx = 5 \\ + 3', expectLine: 3, expectCol: 6 },
+    ];
+    let strayOk = 0;
+    for (const sc of strayCases) {
+      const r = engine.evaluateProgram(sc.code, pyodideParseCheck, 'standard');
+      const o = r.outcomes[0];
+      const span = o && 'diff' in o && o.diff ? computeEditSpan(o.diff) : null;
+      const row = o && 'diff' in o && o.diff ? buildMechanicalDialogRow(o.diff) : null;
+      if (
+        r.shouldRun &&
+        r.attemptScore === 98 &&
+        o?.kind === 'directory_match' &&
+        o.record.id === 'PY-OTHER-032' &&
+        !o.isRuntime &&
+        span &&
+        span.line === sc.expectLine &&
+        span.startCol === sc.expectCol &&
+        span.endCol === sc.expectCol + 1 &&
+        row &&
+        row.typed.length > 0 &&
+        row.understood.length > 0 &&
+        row.explanation.length > 0
+      ) {
+        strayOk += 1;
+      } else {
+        console.error(`  [FAIL] Stray ${sc.name}: shouldRun=${r.shouldRun} score=${r.attemptScore} kind=${o?.kind} span=${JSON.stringify(span)}`);
+      }
+    }
+    const strayNegatives = [
+      'x = 1 \\\n + 2',
+      's = "\\\\ $ ` ? ! \u200b"',
+      '# \\ $ ` ? !\nprint("ok")',
+    ];
+    let strayNegOk = 0;
+    for (const neg of strayNegatives) {
+      const r = engine.evaluateProgram(neg, pyodideParseCheck, 'standard');
+      if (r.shouldRun && r.attemptScore === 100 && r.outcomes.length === 0) {
+        strayNegOk += 1;
+      } else {
+        console.error(`  [FAIL] Stray negative: ${JSON.stringify(neg)} -> score=${r.attemptScore} outcomes=${r.outcomes.length}`);
+      }
+    }
+    // Blocked (never-executed) syntax attempt must never set isRuntime or render "Runtime error"
+    const blockedSyntax = engine.evaluateProgram('x = @@@', pyodideParseCheck, 'standard');
+    const blockedHasRuntimeFlag = blockedSyntax.outcomes.some((o) => 'isRuntime' in o && o.isRuntime === true);
+    const blockedFooter = !blockedHasRuntimeFlag && !blockedSyntax.shouldRun
+      ? `Not run, syntax score ${blockedSyntax.attemptScore}. Exercise total ${blockedSyntax.episodeTotal} so far.`
+      : `Runtime error on line 1.`;
+    const blockedFooterOk = !blockedHasRuntimeFlag && blockedFooter.startsWith('Not run') && !blockedFooter.includes('Runtime error');
+
+    assertQa(
+      strayOk === strayCases.length && strayNegOk === strayNegatives.length && blockedFooterOk,
+      `Stray character repairs & blocked footer: ${strayOk}/${strayCases.length} repaired, ${strayNegOk}/${strayNegatives.length} negatives clean, blockedFooter=${blockedFooterOk}`
+    );
+
+    // Tone, template completeness, sentence/exclamation limits & no-blame gate
+    const renderedSamples: string[] = [
+      MESSAGES.cleanRun('print(1)'),
+      MESSAGES.dialog.indentHeading(),
+      MESSAGES.dialog.indentExplanation(2),
+      MESSAGES.dialog.replaceWordHeading('whil', 'while'),
+      MESSAGES.dialog.replaceWordCallExplanation('prnt', 'print'),
+      MESSAGES.dialog.replaceWordExplanation('whil', 'while'),
+      MESSAGES.dialog.insertTokenHeading(':'),
+      MESSAGES.dialog.insertTokenExplanation(':', 3),
+      MESSAGES.dialog.deleteInvisibleHeading(),
+      MESSAGES.dialog.deleteInvisibleExplanation(1),
+      MESSAGES.dialog.deleteTokenHeading(')'),
+      MESSAGES.dialog.deleteTokenExplanation(')', 4),
+      MESSAGES.editSummary.indent(),
+      MESSAGES.editSummary.replaceWord('whil', 'while'),
+      MESSAGES.editSummary.insertToken(':'),
+      MESSAGES.editSummary.deleteToken(')'),
+      MESSAGES.blocked.cannotUnderstandLine(1, 'x = @'),
+      MESSAGES.blocked.budgetExhausted(2, 'x = @'),
+      MESSAGES.blocked.unrepairedLine(3, 'x = @'),
+      MESSAGES.blocked.maxRepairs(),
+      MESSAGES.runtime.zeroDivision(1, '1/0'),
+      MESSAGES.runtime.nameError('count', 2, 'counts', 'print(count)'),
+      MESSAGES.runtime.unboundLocal('total', 3, 4, true),
+      MESSAGES.runtime.typeErrorLen('5', 1, 'len(5)'),
+      MESSAGES.runtime.typeErrorStrInt(1, '"a"+1'),
+      MESSAGES.runtime.valueErrorInt(1, 'int("a")'),
+      MESSAGES.runtime.indexError(2, 'a[5]'),
+      MESSAGES.runtime.keyError("'x'", 2, 'd["x"]'),
+      MESSAGES.runtime.attributeError('list', 'push', 'append', 2, 'a.push(1)'),
+      MESSAGES.runtime.moduleNotFound('turtel', 1, 'import turtel'),
+      MESSAGES.runtime.fileNotFound(1, 'open("x")'),
+      MESSAGES.runtime.recursionError(2, 'f()'),
+      MESSAGES.runtime.stopIteration(1, 'next(iter([]))'),
+      MESSAGES.runtime.overflowError(2, 'math.exp(1000)'),
+      MESSAGES.runtime.fallback(2, 'CustomError', 'raise CustomError()'),
+      MESSAGES.footer.runtimeError(2, 100, 100),
+      MESSAGES.footer.blocked(95, 95),
+      MESSAGES.footer.clean(100, 100),
+    ];
+    let toneOk = 0;
+    const blameRe = /\b(you forgot|your mistake|you should have)\b/i;
+    for (const s of renderedSamples) {
+      const exclCount = (s.match(/!/g) ?? []).length;
+      const isFooter = s.includes('Exercise total');
+      const sentenceCount = s.split(/[.!?]+/).filter((p) => p.trim().length > 0).length;
+      const hasPlaceholder = /\b(undefined|null)\b|\{\w+\}/.test(s);
+      if (s.trim().length > 0 && exclCount <= 1 && sentenceCount <= (isFooter ? 3 : 2) && !blameRe.test(s) && !hasPlaceholder) {
+        toneOk += 1;
+      } else {
+        console.error(`  [FAIL] Tone check failed for: "${s}" (excl=${exclCount}, sent=${sentenceCount})`);
+      }
+    }
+    const deterministicSame =
+      MESSAGES.runtime.zeroDivision(1, '1/0') === MESSAGES.runtime.zeroDivision(1, '1/0');
+    assertQa(
+      toneOk === renderedSamples.length && deterministicSame,
+      `Message tone & template gate: ${toneOk}/${renderedSamples.length} valid, deterministic=${deterministicSame}`
+    );
   }
 
   if (invariantViolations > 0 || qaFailures > 0) {

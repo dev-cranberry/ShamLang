@@ -7,11 +7,12 @@ import {
   inferEditFixType,
   inferRecordFixType,
 } from './fixType';
+import { MESSAGES } from './messages';
 import {
   DEFAULT_REPAIR_BUDGET_MS,
   attemptGenericRepairWithBudget,
 } from './genericRepair';
-import { UNCLASSIFIED_BLOCK_PENALTY, finalize } from './scoring';
+import { RUNTIME_ERRORS_CHARGED, UNCLASSIFIED_BLOCK_PENALTY, finalize } from './scoring';
 import { buildDirectoryLookup, type ConfirmedMistake } from './verifier';
 import { resolveStrictnessLevel } from './strictness';
 import { checkStaticUndefinedNames } from './staticNameCheck';
@@ -54,9 +55,8 @@ function compileRegex(pattern: string): RegExp | null {
   }
 }
 
-function buildPlainLanguageUnresolvedMessage(error: PythonParseError): string {
-  const linePrefix = error.line ? `Line ${error.line}: ` : '';
-  return `${linePrefix}Python couldn't understand this line. Check spelling, punctuation, and indentation.`;
+function buildPlainLanguageUnresolvedMessage(error: PythonParseError, code = ''): string {
+  return MESSAGES.blocked.cannotUnderstandLine(error.line ?? 1, code);
 }
 
 function buildErrorSignature(error: PythonParseError): string {
@@ -123,11 +123,13 @@ export class ForgivingEngine {
    * repair is found. Never mutates the student's original code.
    */
   evaluateProgram(
-    code: string,
+    rawCode: string,
     parseCheck: ParseCheckFn,
     strictness: StrictnessConfig | StrictnessLevel,
     options?: EvaluationOptions
   ): ProgramEvaluationResult {
+    // Normalize BOM and CRLF -> LF while preserving 1-based line numbers
+    const code = rawCode.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
     let workingCode = code;
     const visitedStates = new Set<string>([workingCode]);
     const outcomes: ForgivingOutcome[] = [];
@@ -294,7 +296,7 @@ export class ForgivingEngine {
       if (outcome.kind === 'generic_repair') {
         summaryMessage += `line ${outcome.line} needs your confirmation ("Did you mean this?").`;
       } else if (outcome.kind === 'directory_match' && outcome.decision === 'refuse') {
-        summaryMessage += `line ${outcome.line} has a mistake that isn't auto-run at this strictness level.`;
+        summaryMessage += `Python couldn't understand line ${outcome.line}.`;
       } else if (outcome.kind === 'directory_match') {
         summaryMessage += `line ${outcome.line} could not be automatically repaired.`;
       } else if (isBudgetExhausted) {
@@ -342,6 +344,92 @@ export class ForgivingEngine {
     const targetLine =
       error.line && error.line >= 1 && error.line <= lines.length ? error.line : 1;
 
+    // For IndentationError ("unexpected indent") at line N:
+    // First try to make line N-1 a valid block header (keyword typo, missing ':', brackets).
+    if (
+      error.errorType === 'IndentationError' &&
+      /unexpected indent/i.test(error.message) &&
+      targetLine >= 2
+    ) {
+      let headerLine = targetLine - 1;
+      while (headerLine >= 1 && !lines[headerLine - 1].trim()) {
+        headerLine -= 1;
+      }
+      if (headerLine >= 1) {
+        const headerRepair = attemptGenericRepairWithBudget(
+          code,
+          headerLine,
+          parseCheck,
+          true,
+          { budgetMs: input.options?.repairBudgetMs ?? DEFAULT_REPAIR_BUDGET_MS }
+        );
+        if (headerRepair.status === 'found') {
+          const desc = headerRepair.outcome.description;
+          const recId = /^Insert missing '[)\]}]'$/.test(desc)
+            ? 'PY-BRACKETS-001'
+            : /^Insert missing ':'$/.test(desc)
+              ? 'PY-COLON-001'
+              : 'PY-SPELLING-001';
+          const rec = this.directoryLookup.get(recId);
+          if (rec) {
+            const policy = rec.levels[level];
+            return {
+              kind: 'directory_match',
+              record: rec,
+              decision: policy.decision,
+              penalty: rec.penalty ?? policy.penalty ?? 0,
+              line: headerRepair.outcome.line,
+              correctedCode: headerRepair.outcome.correctedCode,
+              diff: headerRepair.outcome.diff,
+              message:
+                policy.decision === 'accept'
+                  ? null
+                  : SHOW_DIRECTORY_EXPLANATIONS
+                    ? rec.explain
+                    : describeEditMechanically(headerRepair.outcome.diff),
+              shouldRun: policy.decision !== 'refuse',
+            };
+          }
+        }
+        // Try keyword typo at statement start + ':' when both are missing on headerLine
+        const hdrText = lines[headerLine - 1];
+        const kwMatch = /^(\s*)([A-Za-z_][A-Za-z0-9_]*)\b(.*)$/.exec(hdrText);
+        if (kwMatch && !hdrText.trimEnd().endsWith(':')) {
+          const [, indent, word, rest] = kwMatch;
+          const blockKws = ['if', 'elif', 'else', 'for', 'while', 'def', 'class', 'try', 'except', 'with'];
+          const maxD = word.length <= 5 ? 1 : 2;
+          if (word.length > 2) {
+            for (const kw of blockKws) {
+              if (levenshteinDistance(word.toLowerCase(), kw) <= maxD) {
+                const fixedHdr = `${indent}${kw}${rest}`;
+                const candCode = [...lines.slice(0, headerLine - 1), fixedHdr, ...lines.slice(headerLine)].join('\n');
+                const withColon = `${indent}${kw}${rest.trimEnd()}:`;
+                const colonCode = [...lines.slice(0, headerLine - 1), withColon, ...lines.slice(headerLine)].join('\n');
+                if (parseCheck(colonCode).ok) {
+                  const rec = this.directoryLookup.get('PY-SPELLING-001');
+                  if (rec) {
+                    const policy = rec.levels[level];
+                    const diff = { line: headerLine, before: hdrText, after: fixedHdr };
+                    return {
+                      kind: 'directory_match',
+                      record: rec,
+                      decision: policy.decision,
+                      penalty: rec.penalty ?? policy.penalty ?? 0,
+                      line: headerLine,
+                      correctedCode: candCode,
+                      diff,
+                      message: policy.decision === 'accept' ? null : describeEditMechanically(diff),
+                      shouldRun: policy.decision !== 'refuse',
+                    };
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
     const matched = this.matchAndVerifyDirectory(
       code,
       error,
@@ -363,11 +451,23 @@ export class ForgivingEngine {
       targetLine,
       parseCheck,
       false,
-      { budgetMs, now }
+      { budgetMs, now, error }
     );
     const tryMapGenericBracket = (cand: Extract<typeof generic, { status: 'found' }>['outcome']) => {
-      if (/^Insert missing '[)\]}]'$/.test(cand.description)) {
-        const bracketRec = this.directoryLookup.get('PY-BRACKETS-001');
+      if (
+        /^Insert missing '[)\]}]'$/.test(cand.description) ||
+        /^Replace '[)\]}]' with '[)\]}]'$/.test(cand.description) ||
+        /^Remove extra '[)\]}]'$/.test(cand.description) ||
+        cand.description.startsWith('Remove extra stray character')
+      ) {
+        const bracketRecId = cand.description.startsWith('Remove extra stray character')
+          ? 'PY-OTHER-032'
+          : cand.description.startsWith('Replace ')
+            ? 'PY-BRACKETS-002'
+            : cand.description.startsWith('Remove ')
+              ? 'PY-BRACKETS-008'
+              : 'PY-BRACKETS-001';
+        const bracketRec = this.directoryLookup.get(bracketRecId);
         if (bracketRec) {
           const policy = bracketRec.levels[level];
           const canRun = policy.decision !== 'refuse';
@@ -400,6 +500,43 @@ export class ForgivingEngine {
       const mapped = tryMapGenericBracket(generic.outcome);
       if (mapped) return mapped;
       return generic.outcome;
+    }
+
+    // Try keyword typo at statement start + ':' when both are missing on targetLine
+    const tgtText = lines[targetLine - 1] ?? '';
+    const kwTgt = /^(\s*)([A-Za-z_][A-Za-z0-9_]*)\b(.*)$/.exec(tgtText);
+    if (kwTgt && !tgtText.trimEnd().endsWith(':')) {
+      const [, indent, word, rest] = kwTgt;
+      const blockKws = ['if', 'elif', 'else', 'for', 'while', 'def', 'class', 'try', 'except', 'with'];
+      const maxD = word.length <= 5 ? 1 : 2;
+      if (word.length > 2) {
+        for (const kw of blockKws) {
+          if (levenshteinDistance(word.toLowerCase(), kw) <= maxD) {
+            const fixedHdr = `${indent}${kw}${rest}`;
+            const candCode = [...lines.slice(0, targetLine - 1), fixedHdr, ...lines.slice(targetLine)].join('\n');
+            const withColon = `${indent}${kw}${rest.trimEnd()}:`;
+            const colonCode = [...lines.slice(0, targetLine - 1), withColon, ...lines.slice(targetLine)].join('\n');
+            if (parseCheck(colonCode).ok) {
+              const rec = this.directoryLookup.get('PY-SPELLING-001');
+              if (rec) {
+                const policy = rec.levels[level];
+                const diff = { line: targetLine, before: tgtText, after: fixedHdr };
+                return {
+                  kind: 'directory_match',
+                  record: rec,
+                  decision: policy.decision,
+                  penalty: rec.penalty ?? policy.penalty ?? 0,
+                  line: targetLine,
+                  correctedCode: candCode,
+                  diff,
+                  message: policy.decision === 'accept' ? null : describeEditMechanically(diff),
+                  shouldRun: policy.decision !== 'refuse',
+                };
+              }
+            }
+          }
+        }
+      }
     }
 
     let budgetExhausted = generic.status === 'budget_exhausted';
@@ -471,6 +608,27 @@ export class ForgivingEngine {
       };
     }
 
+    if (
+      /unexpected character after line continuation character|invalid.*character|non-printable/i.test(
+        error.message
+      )
+    ) {
+      const strayRec = this.directoryLookup.get('PY-OTHER-032');
+      if (strayRec) {
+        return {
+          kind: 'directory_match',
+          record: strayRec,
+          decision: 'refuse',
+          penalty: strayRec.penalty ?? strayRec.levels.standard.penalty ?? 2,
+          line: reportedLine,
+          correctedCode: null,
+          diff: null,
+          message: buildPlainLanguageUnresolvedMessage(error),
+          shouldRun: false,
+        };
+      }
+    }
+
     return {
       kind: 'unresolved',
       line: reportedLine,
@@ -485,41 +643,32 @@ export class ForgivingEngine {
 
   /**
    * Stage 2 (Runtime Track): maps (exception type, message pattern, line context)
-   * to a runtime directory entry (explanation only; no edit, no re-run verify).
-   * Returns a directory_match when matched, or unresolved (unclassified penalty) otherwise.
+   * to a plain-language headline (never raw Python error text) and runtime directory entry.
    */
   evaluateRuntimeError(code: string, error: PythonParseError): ForgivingOutcome {
     const lines = code.split('\n');
     const lineNum =
       error.line && error.line >= 1 && error.line <= lines.length ? error.line : 1;
     const originalLine = lines[lineNum - 1] ?? '';
-    const linePrefix = `Line ${lineNum}: `;
 
+    const headline = this.buildRuntimeHeadline(code, error, lineNum, originalLine);
     const matchedId = this.classifyRuntimeErrorId(error, originalLine, code);
+    const runtimePenalty = RUNTIME_ERRORS_CHARGED ? UNCLASSIFIED_BLOCK_PENALTY : 0;
+
     if (matchedId) {
       const rec = this.directoryLookup.get(matchedId);
       if (rec) {
-        let hint = '';
-        if (error.errorType === 'NameError') {
-          const m = /name '([^']+)' is not defined/.exec(error.message);
-          const missingName = m?.[1];
-          if (missingName) {
-            const best = this.findNearestName(code, missingName);
-            if (best) {
-              hint = ` (Did you mean '${best}'?)`;
-            }
-          }
-        }
         return {
           kind: 'directory_match',
           record: rec,
           decision: 'warn',
-          penalty: rec.penalty ?? rec.levels.standard.penalty ?? 0,
+          penalty: RUNTIME_ERRORS_CHARGED ? (rec.penalty ?? rec.levels.standard.penalty ?? 0) : 0,
           line: lineNum,
           correctedCode: null,
           diff: null,
-          message: `${linePrefix}${rec.explain}${hint}`,
+          message: headline,
           shouldRun: false,
+          isRuntime: true,
         };
       }
     }
@@ -528,12 +677,100 @@ export class ForgivingEngine {
       kind: 'unresolved',
       line: lineNum,
       errorSignature: buildErrorSignature(error),
-      message: `${linePrefix}Python stopped while running this line. Check the values and names used here.`,
+      message: headline,
       aiHint: null,
-      penalty: UNCLASSIFIED_BLOCK_PENALTY,
+      penalty: runtimePenalty,
       budgetExhausted: false,
       shouldRun: false,
+      isRuntime: true,
     };
+  }
+
+  private buildRuntimeHeadline(
+    code: string,
+    error: PythonParseError,
+    lineNum: number,
+    _originalLine: string
+  ): string {
+    const type = error.errorType;
+    const msg = error.message;
+
+    if (type === 'ZeroDivisionError') {
+      return MESSAGES.runtime.zeroDivision(lineNum, code);
+    }
+    if (type === 'NameError') {
+      const m = /name '([^']+)' is not defined/.exec(msg);
+      const name = m?.[1] ?? 'that name';
+      let suggestion: string | null = null;
+      if (name.length > 2) {
+        const best = this.findNearestName(code, name);
+        const maxD = name.length <= 5 ? 1 : 2;
+        if (best && levenshteinDistance(name.toLowerCase(), best.toLowerCase()) <= maxD) {
+          suggestion = best;
+        }
+      }
+      return MESSAGES.runtime.nameError(name, lineNum, suggestion, code);
+    }
+    if (type === 'UnboundLocalError') {
+      const m = /(?:local variable|cannot access local variable) '([^']+)'/.exec(msg);
+      const name = m?.[1] ?? 'that variable';
+      const lines = code.split('\n');
+      let assignLine: number | null = null;
+      const assignRe = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*(?:=|\\+=|-=|\\*=|/=)`);
+      for (let idx = lineNum; idx < lines.length; idx++) {
+        if (assignRe.test(lines[idx])) {
+          assignLine = idx + 1;
+          break;
+        }
+      }
+      const hasGlobal = lines.some((l, idx) => idx < lineNum - 1 && /^\S/.test(l) && assignRe.test(l));
+      return MESSAGES.runtime.unboundLocal(name, lineNum, assignLine, hasGlobal);
+    }
+    if (type === 'RecursionError') {
+      return MESSAGES.runtime.recursionError(lineNum, code);
+    }
+    if (type === 'StopIteration') {
+      return MESSAGES.runtime.stopIteration(lineNum, code);
+    }
+    if (type === 'OverflowError') {
+      return MESSAGES.runtime.overflowError(lineNum, code);
+    }
+    if (type === 'IndexError') {
+      return MESSAGES.runtime.indexError(lineNum, code);
+    }
+    if (type === 'KeyError') {
+      return MESSAGES.runtime.keyError(msg || null, lineNum, code);
+    }
+    if (type === 'AttributeError') {
+      const m = /has no attribute '([^']+)'/.exec(msg);
+      const attr = m?.[1] ?? 'that attribute';
+      return MESSAGES.runtime.attributeError('object', attr, null, lineNum, code);
+    }
+    if (type === 'FileNotFoundError') {
+      return MESSAGES.runtime.fileNotFound(lineNum, code);
+    }
+    if (type === 'ModuleNotFoundError' || type === 'ImportError') {
+      return MESSAGES.runtime.moduleNotFound(null, lineNum, code);
+    }
+    if (type === 'ValueError') {
+      if (/invalid literal for int/i.test(msg)) {
+        return `int() can't turn that text into a number (line ${lineNum}).`;
+      }
+      if (/values to unpack/i.test(msg)) {
+        return `The number of variables doesn't match the number of values on line ${lineNum}.`;
+      }
+      return `Something went wrong on line ${lineNum}: ValueError.`;
+    }
+    if (type === 'TypeError') {
+      if (/has no len/i.test(msg)) {
+        return `len() counts the items in text or a list, but that value is a number (line ${lineNum}).`;
+      }
+      if (/concatenate str|unsupported operand type|not supported between instances/i.test(msg)) {
+        return `You can't add text and a number with +. Use str() or an f-string (line ${lineNum}).`;
+      }
+      return `Something went wrong on line ${lineNum}: TypeError.`;
+    }
+    return `Something went wrong on line ${lineNum}: ${type}.`;
   }
 
   private classifyRuntimeErrorId(
@@ -643,6 +880,7 @@ export class ForgivingEngine {
       tokenMatch?: TokenPatternMatch
     ): DirectoryMatchOutcome | null => {
       if (!isSyntaxTrackRecord(record)) return null;
+      if (record.id === 'PY-OTHER-032') return null;
       const outcome = this.buildDirectoryOutcome(
         record,
         level,
@@ -716,6 +954,17 @@ export class ForgivingEngine {
             record.explain ??
             `Line ${line}: Missing indentation after the block header above.`,
         };
+      }
+
+      // Don't strip ':' from a misspelled block header when the next line is indented
+      if (record.id === 'PY-COLON-002') {
+        const lines = code.split('\n');
+        const curIndent = (lines[line - 1] ?? '').match(/^(\s*)/)?.[1].length ?? 0;
+        const nextLine = lines.slice(line).find((l) => l.trim().length > 0);
+        const nextIndent = nextLine ? (nextLine.match(/^(\s*)/)?.[1].length ?? 0) : 0;
+        if (nextIndent > curIndent) {
+          return null;
+        }
       }
 
       if (this.isVerifiedFix(outcome.correctedCode, line, error, parseCheck)) {

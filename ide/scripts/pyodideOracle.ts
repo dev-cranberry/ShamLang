@@ -20,6 +20,7 @@ def __arche_parse__(src):
         return json.dumps({
             "ok": False,
             "line": e.lineno,
+            "col": e.offset,
             "errorType": type(e).__name__,
             "message": e.msg or "invalid syntax",
             "rawTraceback": f'File "<user>", line {e.lineno}\\n{type(e).__name__}: {e.msg}'
@@ -87,7 +88,7 @@ export function pyodideParseCheck(code: string): ParseCheckResult {
 
   const parsed = JSON.parse(raw) as
     | { ok: true }
-    | { ok: false; line: number | null; errorType: string; message: string; rawTraceback: string };
+    | { ok: false; line: number | null; col?: number | null; errorType: string; message: string; rawTraceback: string };
 
   const result: ParseCheckResult = parsed.ok
     ? { ok: true }
@@ -95,6 +96,7 @@ export function pyodideParseCheck(code: string): ParseCheckResult {
         ok: false,
         error: {
           line: parsed.line,
+          col: parsed.col ?? null,
           errorType: parsed.errorType,
           message: parsed.message,
           rawTraceback: parsed.rawTraceback,

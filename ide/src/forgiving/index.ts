@@ -13,6 +13,12 @@ export { buildDirectoryFix } from './directoryFixer';
 export { loadErrorDirectory, STRICTNESS_LEVELS } from './directoryLoader';
 export { ForgivingEngine, type EvaluateFailureInput } from './engine';
 export {
+  MESSAGES,
+  hashProgramAndLine,
+  pickOpener,
+  type MessageMood,
+} from './messages';
+export {
   DEFAULT_REPAIR_BUDGET_MS,
   attemptGenericRepair,
   attemptGenericRepairWithBudget,
@@ -24,6 +30,7 @@ export { resolveStrictnessLevel, strictnessLevelToSlider } from './strictness';
 export {
   EpisodeScorer,
   GENERIC_REPAIR_PENALTY,
+  RUNTIME_ERRORS_CHARGED,
   SCORING_CONFIG,
   UNCLASSIFIED_BLOCK_PENALTY,
   computeTeacherClassSummary,
@@ -54,6 +61,7 @@ export {
   exportMissLogJson,
   getMissLog,
   logMiss,
+  reportToMarkdownLog,
   type MissLogEntry,
   type MissStage,
 } from './missLogger';

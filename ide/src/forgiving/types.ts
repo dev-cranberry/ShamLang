@@ -79,6 +79,7 @@ export interface DirectoryMatchOutcome {
   diff: LineDiff | null;
   message: string | null;
   shouldRun: boolean;
+  isRuntime?: boolean;
 }
 
 export interface GenericRepairOutcome {
@@ -102,6 +103,7 @@ export interface UnresolvedErrorOutcome {
   penalty: number;
   budgetExhausted: boolean;
   shouldRun: false;
+  isRuntime?: boolean;
 }
 
 export type ForgivingOutcome =

@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BrandLogo } from './components/BrandLogo';
 import type { GraphicsPanelHandle } from './components/GraphicsPanel';
+import { AuroraFrostPinesWallpaper } from './components/AuroraFrostPinesWallpaper';
+import { AutumnHearthWallpaper } from './components/AutumnHearthWallpaper';
 import { BlueprintIsometricWallpaper } from './components/BlueprintIsometricWallpaper';
+import { ChampagneClockworkWallpaper } from './components/ChampagneClockworkWallpaper';
 import { ChristmasWallpaper } from './components/ChristmasWallpaper';
 import { ContourDriftWallpaper } from './components/ContourDriftWallpaper';
+import { CrescentMashrabiyaWallpaper } from './components/CrescentMashrabiyaWallpaper';
 import { DiwaliWallpaper } from './components/DiwaliWallpaper';
 import { FlickeringGrid } from './components/FlickeringGrid';
 import { GlassCellsWallpaper } from './components/GlassCellsWallpaper';
 import { HarmonicRibbonsWallpaper } from './components/HarmonicRibbonsWallpaper';
+import { LunarLanternsWallpaper } from './components/LunarLanternsWallpaper';
 import { MenorahWallpaper } from './components/MenorahWallpaper';
 import { ObsidianMeshWallpaper } from './components/ObsidianMeshWallpaper';
 import { ShaderWallpaper } from './components/ShaderWallpaper';
@@ -32,6 +37,7 @@ import {
   downloadMissLogJson,
   formatTeacherExportCsv,
   logMiss,
+  reportToMarkdownLog,
   replaceLineInCode,
   resolveStrictnessLevel,
   type ForgivingOutcome,
@@ -265,6 +271,7 @@ export function App({ pack }: AppProps) {
   const [scoreSummary, setScoreSummary] = useState<RunScoreSummary | null>(null);
   const [hasCompletedRun, setHasCompletedRun] = useState(false);
   const [wasBlocked, setWasBlocked] = useState(false);
+  const [runtimeErrorLine, setRuntimeErrorLine] = useState<number | null>(null);
   const [episodeTotalsByTab, setEpisodeTotalsByTab] = useState<Record<string, number>>({});
   const episodeScorersRef = useRef<Map<string, EpisodeScorer>>(new Map());
   const recordedRunIdsRef = useRef<Set<number>>(new Set());
@@ -308,34 +315,20 @@ export function App({ pack }: AppProps) {
       const lineNum = o.line ?? 1;
       const lineIdx = Math.max(0, Math.min(lines.length - 1, lineNum - 1));
       const baseOffset = lineOffsets[lineIdx] ?? 0;
-      const lineText = lines[lineIdx] ?? '';
-      if ('diff' in o && o.diff) {
+      if ('diff' in o && o.diff && o.correctedCode !== null) {
         const span = computeEditSpan(o.diff);
         const row = buildMechanicalDialogRow(o.diff);
-        mapped.push({
-          id: `run-${idx}-L${lineNum}`,
-          line: lineNum,
-          from: baseOffset + span.startCol,
-          to: baseOffset + span.endCol,
-          typed: row.typed,
-          understood: row.understood,
-          explanation: row.explanation,
-        });
-      } else {
-        mapped.push({
-          id: `run-${idx}-L${lineNum}`,
-          line: lineNum,
-          from: baseOffset,
-          to: baseOffset + Math.max(1, lineText.length),
-          typed: lineText.trim(),
-          understood: '',
-          explanation:
-            o.kind === 'unresolved'
-              ? o.message
-              : o.kind === 'generic_repair'
-                ? o.description
-                : (o.message ?? 'Error on this line'),
-        });
+        if (row.typed && row.understood && row.explanation) {
+          mapped.push({
+            id: `run-${idx}-L${lineNum}`,
+            line: lineNum,
+            from: baseOffset + span.startCol,
+            to: baseOffset + span.endCol,
+            typed: row.typed,
+            understood: row.understood,
+            explanation: row.explanation,
+          });
+        }
       }
     }
     return mapped;
@@ -396,11 +389,33 @@ export function App({ pack }: AppProps) {
 
     const offForgiving = pack.onForgivingOutcome?.((outcome) => {
       setForgivingOutcomes((prev) => [...prev, outcome]);
-      if (outcome.kind === 'generic_repair') {
-        logMiss({
+      if (outcome.isRuntime && outcome.line !== null) {
+        setRuntimeErrorLine(outcome.line);
+      }
+      if (outcome.kind === 'directory_match') {
+        const lines = activeCodeRef.current.split('\n');
+        const lineText =
+          outcome.diff?.before ??
+          (outcome.line && outcome.line >= 1 && outcome.line <= lines.length
+            ? lines[outcome.line - 1]
+            : '');
+        reportToMarkdownLog({
+          signature: outcome.record.id,
+          family: outcome.record.category,
+          lineText,
+          reason: `Directory match (${outcome.decision}): ${outcome.record.title}`,
+        });
+      } else if (outcome.kind === 'generic_repair') {
+        const entry = logMiss({
           errorType: 'SyntaxError',
           lineText: outcome.diff.before,
           reachedStage: 'generic_repair',
+        });
+        reportToMarkdownLog({
+          signature: entry.signature,
+          family: entry.family,
+          lineText: outcome.diff.before,
+          reason: 'Repaired by generic repair (SyntaxError)',
         });
       } else if (outcome.kind === 'unresolved') {
         const colonIdx = outcome.errorSignature.indexOf(':');
@@ -411,10 +426,16 @@ export function App({ pack }: AppProps) {
           outcome.line && outcome.line >= 1 && outcome.line <= lines.length
             ? lines[outcome.line - 1]
             : '';
-        logMiss({
+        const entry = logMiss({
           errorType,
           lineText,
           reachedStage: 'final_message',
+        });
+        reportToMarkdownLog({
+          signature: entry.signature,
+          family: entry.family,
+          lineText,
+          reason: `Blocked / unresolved (${outcome.errorSignature})`,
         });
       }
       if (
@@ -609,6 +630,7 @@ export function App({ pack }: AppProps) {
     setForgivingOutcomes([]);
     setHasCompletedRun(true);
     setWasBlocked(false);
+    setRuntimeErrorLine(null);
     setErrorLine(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
@@ -627,6 +649,7 @@ export function App({ pack }: AppProps) {
     setOutputChunks([]);
     setForgivingOutcomes([]);
     setHasCompletedRun(false);
+    setRuntimeErrorLine(null);
     setErrorLine(null);
     setHasGraphics(false);
     setIsGraphicsPlaying(false);
@@ -674,6 +697,7 @@ export function App({ pack }: AppProps) {
     setForgivingOutcomes([]);
     setScoreSummary(null);
     setHasCompletedRun(false);
+    setRuntimeErrorLine(null);
     setErrorLine(null);
   }, []);
 
@@ -1016,6 +1040,11 @@ export function App({ pack }: AppProps) {
       {wallpaper === 'christmas' ? <ChristmasWallpaper /> : null}
       {wallpaper === 'menorah' ? <MenorahWallpaper /> : null}
       {wallpaper === 'diwali' ? <DiwaliWallpaper /> : null}
+      {wallpaper === 'champagne-clockwork' ? <ChampagneClockworkWallpaper /> : null}
+      {wallpaper === 'crescent-mashrabiya' ? <CrescentMashrabiyaWallpaper /> : null}
+      {wallpaper === 'aurora-frost-pines' ? <AuroraFrostPinesWallpaper /> : null}
+      {wallpaper === 'lunar-lanterns' ? <LunarLanternsWallpaper /> : null}
+      {wallpaper === 'autumn-hearth' ? <AutumnHearthWallpaper /> : null}
       {wallpaper === 'default' ? (
         <FlickeringGrid squareSize={4} gridGap={6} color="#3f3f46" maxOpacity={0.18} flickerChance={0.1} />
       ) : null}
@@ -1212,6 +1241,7 @@ export function App({ pack }: AppProps) {
           scoreSummary={visibleScoreSummary}
           episodeTotal={episodeTotalsByTab[activeTab.id] ?? 100}
           wasBlocked={wasBlocked}
+          runtimeErrorLine={runtimeErrorLine}
           onApplyDiff={handleApplyDiff}
           hasGraphics={hasGraphics}
           graphicsRef={graphicsRef}

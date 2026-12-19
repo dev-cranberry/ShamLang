@@ -22,6 +22,11 @@ export const DEFAULT_WALLPAPERS: WallpaperOption[] = [
   { id: 'christmas', label: 'Christmas' },
   { id: 'menorah', label: 'Menorah' },
   { id: 'diwali', label: 'Diwali' },
+  { id: 'champagne-clockwork', label: 'Champagne Clockwork' },
+  { id: 'crescent-mashrabiya', label: 'Crescent Mashrabiya' },
+  { id: 'aurora-frost-pines', label: 'Aurora Frost Pines' },
+  { id: 'lunar-lanterns', label: 'Lunar Lanterns' },
+  { id: 'autumn-hearth', label: 'Autumn Hearth' },
   { id: 'default', label: 'Default Grid' },
   { id: 'none', label: 'Solid Background' },
   {

@@ -746,7 +746,7 @@ button:not(:disabled):active {
   inset-inline-end: auto;
   inline-size: min(var(--understand-max-width), calc(100% - 2 * var(--understand-offset)));
   background-color: var(--color-bg);
-  border: 2px dotted var(--color-accent);
+  border: 2px dotted #043BFB;
   border-radius: var(--radius-panel);
   corner-shape: squircle;
   padding: var(--space-3) var(--space-4);
@@ -775,10 +775,11 @@ button:not(:disabled):active {
 .understand-token {
   font-family: var(--font-mono);
   font-weight: 700;
+  color: #FFBD59;
 }
 
 .understand-token-understood {
-  color: var(--color-accent);
+  color: #00BF63;
 }
 
 .understand-meta {
@@ -1228,12 +1229,15 @@ button:not(:disabled):active {
   aspect-ratio: 4 / 3;
   margin-inline: auto;
   background-color: #ffffff;
+  border-radius: var(--radius-panel);
+  overflow: hidden;
 }
 
 .graphics-canvas {
   display: block;
   inline-size: 100%;
   block-size: 100%;
+  border-radius: inherit;
 }
 
 /* Step-through controls & Variables panel */

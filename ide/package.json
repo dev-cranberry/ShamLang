@@ -9,6 +9,9 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "convert:errors": "node scripts/convert-error-directory.mjs",
+    "digest": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/digest.ts'],bundle:true,platform:'node',format:'esm',external:['pyodide'],outfile:'node_modules/.cache/digest.mjs'})).then(() => import('./node_modules/.cache/digest.mjs'))\"",
+    "promote": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/promote.ts'],bundle:true,platform:'node',format:'esm',external:['pyodide'],outfile:'node_modules/.cache/promote.mjs'})).then(() => import('./node_modules/.cache/promote.mjs'))\"",
+    "test:miss-digest": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/test-miss-digest.ts'],bundle:true,platform:'node',format:'esm',external:['pyodide'],outfile:'node_modules/.cache/test-miss-digest.mjs'})).then(() => import('./node_modules/.cache/test-miss-digest.mjs'))\"",
     "test:forgiving": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/test-forgiving-harness.ts'],bundle:true,platform:'node',format:'esm',external:['pyodide'],outfile:'node_modules/.cache/test-forgiving-harness.mjs'})).then(() => import('./node_modules/.cache/test-forgiving-harness.mjs'))\"",
     "test:corpus": "node -e \"import('esbuild').then(e => e.build({entryPoints:['scripts/corpus-mutation-test.ts'],bundle:true,platform:'node',format:'esm',external:['pyodide'],outfile:'node_modules/.cache/corpus-mutation-test.mjs'})).then(() => import('./node_modules/.cache/corpus-mutation-test.mjs'))\""
   },

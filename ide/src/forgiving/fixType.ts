@@ -1,4 +1,5 @@
 import type { ErrorDirectoryRecord, LineDiff } from './types';
+import { MESSAGES } from './messages';
 
 /**
  * MVP flag: when false, repair messages show a one-line mechanical description
@@ -167,11 +168,11 @@ export function buildMechanicalDialogRow(diff: LineDiff): MechanicalDialogRow {
 
   if (fixType === 'indent') {
     return {
-      heading: 'We indented this line',
+      heading: MESSAGES.dialog.indentHeading(),
       line,
       typed: before.trimStart(),
       understood: after,
-      explanation: `Indented line ${line} to match its block.`,
+      explanation: MESSAGES.dialog.indentExplanation(line),
     };
   }
 
@@ -184,13 +185,13 @@ export function buildMechanicalDialogRow(diff: LineDiff): MechanicalDialogRow {
         const y = afterWords[i];
         const isCall = new RegExp(`\\b${x}\\s*\\(`).test(before);
         return {
-          heading: `You typed ${x}. We read it as ${y}.`,
+          heading: MESSAGES.dialog.replaceWordHeading(x, y),
           line,
           typed: isCall ? `${x}()` : x,
           understood: isCall ? `${y}()` : y,
           explanation: isCall
-            ? `Interpreted ${x}() as ${y}().`
-            : `Interpreted ${x} as ${y}.`,
+            ? MESSAGES.dialog.replaceWordCallExplanation(x, y)
+            : MESSAGES.dialog.replaceWordExplanation(x, y),
         };
       }
     }
@@ -208,24 +209,30 @@ export function buildMechanicalDialogRow(diff: LineDiff): MechanicalDialogRow {
     while (i < before.length && i < after.length && before[i] === after[i]) i++;
     const tok = after.slice(i, i + (after.length - before.length)).trim() || ':';
     return {
-      heading: `We added a missing ${tok}`,
+      heading: MESSAGES.dialog.insertTokenHeading(tok),
       line,
       typed: before.trim(),
       understood: after.trim(),
-      explanation: `Added a missing \`${tok}\` at the end of line ${line}.`,
+      explanation: MESSAGES.dialog.insertTokenExplanation(tok, line),
     };
   }
 
   // delete_token
   let i = 0;
   while (i < before.length && i < after.length && before[i] === after[i]) i++;
-  const tok = before.slice(i, i + (before.length - after.length)).trim() || ')';
+  const rawTok = before.slice(i, i + (before.length - after.length));
+  const isInvisible = /[\u0000-\u001f\u007f\u200b-\u200f\ufeff]/.test(rawTok);
+  const tok = isInvisible ? 'invisible character' : rawTok.trim() || ')';
   return {
-    heading: `We removed an extra ${tok}`,
+    heading: isInvisible
+      ? MESSAGES.dialog.deleteInvisibleHeading()
+      : MESSAGES.dialog.deleteTokenHeading(tok),
     line,
     typed: before.trim(),
-    understood: after.trim(),
-    explanation: `Removed an extra \`${tok}\` on line ${line}.`,
+    understood: after.trim() || '(removed)',
+    explanation: isInvisible
+      ? MESSAGES.dialog.deleteInvisibleExplanation(line)
+      : MESSAGES.dialog.deleteTokenExplanation(tok, line),
   };
 }
 export function describeEditMechanically(diff: LineDiff): string {
@@ -260,6 +267,7 @@ export function describeEditMechanically(diff: LineDiff): string {
   let i = 0;
   while (i < before.length && i < after.length && before[i] === after[i]) i++;
   const deleted = before.slice(i, i + (before.length - after.length));
-  const tok = deleted.trim() || deleted;
+  const isInvisible = /[\u0000-\u001f\u007f\u200b-\u200f\ufeff]/.test(deleted);
+  const tok = isInvisible ? 'invisible character' : deleted.trim() || deleted;
   return tok ? `Removed an extra \`${tok}\`` : 'Removed an extra token';
 }

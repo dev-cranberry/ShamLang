@@ -3,7 +3,7 @@ import {
   PYTHON_KEYWORDS,
   levenshteinDistance,
 } from './tokenizer';
-import type { GenericRepairOutcome, ParseCheckFn } from './types';
+import type { GenericRepairOutcome, ParseCheckFn, PythonParseError } from './types';
 
 interface RepairCandidate {
   editCost: number;
@@ -39,7 +39,39 @@ function splitCodeAndComment(line: string): { codePart: string; commentPart: str
   return { codePart: line, commentPart: '' };
 }
 
-function generateCandidates(failingLine: string): RepairCandidate[] {
+function isInsideStringInCodePart(codePart: string, targetIdx: number): boolean {
+  let inSingle = false;
+  let inDouble = false;
+  for (let i = 0; i < targetIdx && i < codePart.length; i++) {
+    const ch = codePart[i];
+    if (ch === '\\') {
+      i += 1;
+      continue;
+    }
+    if (ch === "'" && !inDouble) inSingle = !inSingle;
+    else if (ch === '"' && !inSingle) inDouble = !inDouble;
+  }
+  return inSingle || inDouble;
+}
+
+function isInvalidPythonStrayChar(ch: string, codePart: string, idx: number): boolean {
+  const code = ch.charCodeAt(0);
+  // Zero-width, BOM, control, non-ASCII non-printable
+  if (
+    code < 0x20 ||
+    code === 0x7f ||
+    (code >= 0x200b && code <= 0x200f) ||
+    code === 0xfeff
+  ) {
+    return true;
+  }
+  if (ch === '!' && codePart[idx + 1] !== '=') {
+    return true;
+  }
+  return !/[A-Za-z0-9_\s()[\]{}.,:;+\-*/%=<>|&^~@'"#]/.test(ch);
+}
+
+function generateCandidates(failingLine: string, error?: PythonParseError): RepairCandidate[] {
   const candidates: RepairCandidate[] = [];
   const seen = new Set<string>([failingLine]);
 
@@ -49,6 +81,43 @@ function generateCandidates(failingLine: string): RepairCandidate[] {
       candidates.push({ editCost, description, fixedLine });
     }
   };
+
+  const errMsg = error?.message ?? '';
+  const isBracketError =
+    /does not match opening parenthesis|was never closed|unmatched/i.test(errMsg);
+  const isColonAllowed =
+    !isBracketError &&
+    (!error || /expected ':'|invalid syntax/i.test(errMsg));
+
+  const { codePart, commentPart } = splitCodeAndComment(failingLine);
+
+  // 0. Stray or invalid character outside strings & comments (cost 1)
+  const isStrayCharErr =
+    /unexpected character after line continuation character|invalid.*character|non-printable/i.test(
+      errMsg
+    );
+  if (error?.col != null && error.col >= 1) {
+    const colIndices: number[] = [];
+    if (/unexpected character after line continuation character/i.test(errMsg) && error.col >= 2) {
+      colIndices.push(error.col - 2);
+    }
+    colIndices.push(error.col - 1);
+    for (const idx of colIndices) {
+      if (idx >= 0 && idx < codePart.length && !isInsideStringInCodePart(codePart, idx)) {
+        const ch = codePart[idx];
+        const allow =
+          isStrayCharErr ||
+          (/invalid syntax/i.test(errMsg) && isInvalidPythonStrayChar(ch, codePart, idx));
+        if (allow) {
+          add(
+            1,
+            `Remove extra stray character '${ch}'`,
+            `${codePart.slice(0, idx)}${codePart.slice(idx + 1)}${commentPart}`
+          );
+        }
+      }
+    }
+  }
 
   // 1. Smart quotes -> straight quotes (cost 1)
   if (/[\u201c\u201d\u2018\u2019]/.test(failingLine)) {
@@ -76,25 +145,42 @@ function generateCandidates(failingLine: string): RepairCandidate[] {
     }
   }
 
-  const { codePart, commentPart } = splitCodeAndComment(failingLine);
   const trimmedCode = codePart.replace(/\s+$/, '');
   const trailingWs = codePart.slice(trimmedCode.length);
 
-  // 3. Insert or delete one colon (cost 1)
-  if (!trimmedCode.endsWith(':')) {
-    add(1, "Insert missing ':'", `${trimmedCode}:${trailingWs}${commentPart}`);
-  }
-  for (let i = 0; i < codePart.length; i++) {
-    if (codePart[i] === ':') {
-      add(
-        1,
-        "Remove extra ':'",
-        `${codePart.slice(0, i)}${codePart.slice(i + 1)}${commentPart}`
-      );
+  // 3. Insert or delete one colon (only when error concerns a block header or missing ':')
+  if (isColonAllowed) {
+    if (!trimmedCode.endsWith(':')) {
+      add(1, "Insert missing ':'", `${trimmedCode}:${trailingWs}${commentPart}`);
+    }
+    for (let i = 0; i < codePart.length; i++) {
+      if (codePart[i] === ':') {
+        add(
+          1,
+          "Remove extra ':'",
+          `${codePart.slice(0, i)}${codePart.slice(i + 1)}${commentPart}`
+        );
+      }
     }
   }
 
-  // 4. Insert or delete one bracket (cost 1)
+  // 4. Replace mismatched bracket, or insert/delete one bracket (cost 1)
+  const mismatchMatch =
+    /closing parenthesis '([)\]}])' does not match opening parenthesis '([(\[{])'/.exec(errMsg);
+  if (mismatchMatch) {
+    const [, badClose, openBr] = mismatchMatch;
+    const expectedClose = openBr === '(' ? ')' : openBr === '[' ? ']' : '}';
+    for (let i = codePart.length - 1; i >= 0; i--) {
+      if (codePart[i] === badClose) {
+        add(
+          1,
+          `Replace '${badClose}' with '${expectedClose}'`,
+          `${codePart.slice(0, i)}${expectedClose}${codePart.slice(i + 1)}${commentPart}`
+        );
+        break;
+      }
+    }
+  }
   const openBrackets = ['(', '[', '{'];
   const closeBrackets = [')', ']', '}'];
   for (const ch of closeBrackets) {
@@ -135,18 +221,28 @@ function generateCandidates(failingLine: string): RepairCandidate[] {
   }
 
   // 6. Replace near-miss word with keyword/builtin within distance limits:
-  // never rename <= 2 chars; max distance 1 for <= 5 chars, 2 for > 5 chars.
+  // Statement-start keywords allow distance <= 2 (< word.length) so jumbled
+  // keywords like `fro`, `whlie`, `retrun`, `improt`, `esle` are verified by re-parsing.
   // Never flag valid keywords, core built-ins, or defined names.
   const builtinSet = new Set<string>(PYTHON_CORE_BUILTINS);
+  const statementKeywords = [
+    'if', 'elif', 'else', 'for', 'while', 'def', 'class', 'return',
+    'import', 'from', 'try', 'except', 'finally', 'with', 'pass',
+    'break', 'continue', 'lambda', 'print',
+  ];
   identRegex.lastIndex = 0;
+  let isFirstWord = true;
   while ((match = identRegex.exec(codePart)) !== null) {
     const word = match[0];
+    const first = isFirstWord;
+    isFirstWord = false;
     if (word.length <= 2) continue;
     if (PYTHON_KEYWORDS.has(word) || builtinSet.has(word)) continue;
-    const maxDist = word.length <= 5 ? 1 : 2;
+    const maxDist = first ? Math.min(2, word.length - 1) : word.length <= 5 ? 1 : 2;
     const start = match.index;
     const end = start + word.length;
-    for (const target of ALL_KEYWORDS_AND_BUILTINS) {
+    const targets = first ? [...statementKeywords, ...ALL_KEYWORDS_AND_BUILTINS] : ALL_KEYWORDS_AND_BUILTINS;
+    for (const target of targets) {
       if (target === word) continue;
       const dist = levenshteinDistance(word.toLowerCase(), target.toLowerCase());
       if (dist >= 1 && dist <= maxDist) {
@@ -181,6 +277,7 @@ export const DEFAULT_REPAIR_BUDGET_MS = 250;
 export interface GenericRepairAttemptOptions {
   budgetMs?: number;
   now?: () => number;
+  error?: PythonParseError;
 }
 
 export type GenericRepairSearchResult =
@@ -205,7 +302,7 @@ export function attemptGenericRepairWithBudget(
   const startTime = now();
 
   const originalLine = lines[failingLineNumber - 1];
-  const candidates = generateCandidates(originalLine);
+  const candidates = generateCandidates(originalLine, options.error);
 
   for (const cand of candidates) {
     if (now() - startTime >= budgetMs) {

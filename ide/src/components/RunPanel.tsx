@@ -9,6 +9,7 @@ import {
 import type { OutputChunk, RunStatus } from '../language/LanguagePack';
 import { formatPythonError } from '../language/errorFormatter';
 import type { ForgivingOutcome, LineDiff } from '../forgiving/types';
+import { MESSAGES } from '../forgiving/messages';
 import {
   SHOW_DIRECTORY_EXPLANATIONS,
   buildMechanicalDialogRow,
@@ -43,6 +44,7 @@ interface RunPanelProps {
   scoreSummary?: RunScoreSummary | null;
   episodeTotal?: number;
   wasBlocked?: boolean;
+  runtimeErrorLine?: number | null;
   onApplyDiff?: (diff: LineDiff, runAfterApply: boolean) => void;
 }
 
@@ -75,6 +77,7 @@ export function RunPanel({
   scoreSummary = null,
   episodeTotal = 100,
   wasBlocked = false,
+  runtimeErrorLine = null,
   onApplyDiff: _onApplyDiff,
 }: RunPanelProps) {
   const [inputValue, setInputValue] = useState('');
@@ -300,6 +303,7 @@ export function RunPanel({
                 summary={scoreSummary}
                 episodeTotal={episodeTotal}
                 wasBlocked={wasBlocked}
+                runtimeErrorLine={runtimeErrorLine}
               />
             ) : null}
             {isWaitingForInput ? (
@@ -434,22 +438,24 @@ function RunScoreCard({
   summary,
   episodeTotal,
   wasBlocked,
+  runtimeErrorLine,
 }: {
   summary: RunScoreSummary;
   episodeTotal: number;
   wasBlocked: boolean;
+  runtimeErrorLine: number | null;
 }) {
-  const headline = wasBlocked
-    ? `Not run, syntax score ${summary.score}. Exercise total ${episodeTotal} so far.`
-    : `Syntax score ${summary.score}. Exercise total ${episodeTotal} so far.`;
+  const headline =
+    runtimeErrorLine !== null
+      ? MESSAGES.footer.runtimeError(runtimeErrorLine, summary.score, episodeTotal)
+      : wasBlocked
+        ? MESSAGES.footer.blocked(summary.score, episodeTotal)
+        : MESSAGES.footer.clean(summary.score, episodeTotal);
 
   return (
     <div className="forgiving-score-bar" aria-label={headline}>
       <div className="forgiving-score-row">
         <span className="forgiving-score-label">{headline}</span>
-        <span className="forgiving-score-value">
-          {summary.score}/100 · Total {episodeTotal}/100
-        </span>
       </div>
       {summary.deductions.length > 0 ? (
         <ul className="forgiving-score-list">

@@ -577,7 +577,7 @@
   },
   {
     "id": "PY-BRACKETS-002",
-    "status": "deferred",
+    "status": "tested",
     "category": "brackets",
     "title": "Mismatched bracket types (e.g. opening ( and closing ])",
     "detect_type": "syntax_error_message",
@@ -4906,6 +4906,32 @@
     "explain": "Python uses newlines instead of semicolons (`;`) to end statements.",
     "wrong_example": "x = 5;",
     "right_example": "x = 5",
+    "source": "forgiving-engine"
+  },
+  {
+    "id": "PY-OTHER-032",
+    "status": "tested",
+    "category": "other",
+    "track": "syntax",
+    "title": "Extra or invalid stray character outside strings (e.g. \\, $, `, ?, !, or invisible character)",
+    "detect_type": "syntax_error_message",
+    "detect_match": "SyntaxError: (unexpected character after line continuation character|invalid.*character|invalid non-printable)",
+    "interpretation": "Remove the extra stray character at the failing position.",
+    "penalty": 2,
+    "levels": {
+      "gentle": {
+        "decision": "accept"
+      },
+      "standard": {
+        "decision": "warn"
+      },
+      "strict": {
+        "decision": "refuse"
+      }
+    },
+    "explain": "There is an extra character on this line that Python cannot use outside a string. Remove it so Python can read the line.",
+    "wrong_example": "\\def f():\n    pass",
+    "right_example": "def f():\n    pass",
     "source": "forgiving-engine"
   }
 ]

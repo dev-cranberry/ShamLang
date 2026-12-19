@@ -66,13 +66,21 @@ function parsePythonErrorFromTraceback(rawMessage: string): PythonParseError {
   const message = colonIdx !== -1 ? lastLine.slice(colonIdx + 1).trim() : lastLine;
 
   let line: number | null = null;
+  let col: number | null = null;
   const lineRegex = /File "<(?:exec|user)>", line (\d+)/g;
   let match: RegExpExecArray | null;
   while ((match = lineRegex.exec(rawMessage)) !== null) {
     line = Number(match[1]);
   }
+  const caretLine = lines.find((l) => /^\s*\^+\s*$/.test(l) || /^\s*[~^]+\s*$/.test(l));
+  if (caretLine) {
+    const caretIdx = caretLine.search(/[~^]/);
+    if (caretIdx >= 4) {
+      col = caretIdx - 4 + 1;
+    }
+  }
 
-  return { line, errorType, message, rawTraceback: rawMessage };
+  return { line, col, errorType, message, rawTraceback: rawMessage };
 }
 
 function parsePythonWithPyodide(source: string): ParseCheckResult {
@@ -546,10 +554,17 @@ function executePython(
           parsedRuntimeErr
         );
         post({ type: 'FORGIVING_OUTCOME', runId, outcome: runtimeOutcome });
+        const headline =
+          runtimeOutcome.kind === 'directory_match'
+            ? (runtimeOutcome.message ?? 'Runtime error.')
+            : runtimeOutcome.kind === 'unresolved'
+              ? runtimeOutcome.message
+              : 'Runtime error.';
+        // Route through the single funnel: headline only (no raw Python message as headline)
         post({
           type: 'OUTPUT',
           runId,
-          text: formatTrimmedPythonError(raw),
+          text: `${headline}\n`,
           stream: 'stderr',
         });
         post({ type: 'COMPLETED', runId });

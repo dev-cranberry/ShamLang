@@ -1,0 +1,12 @@
+[
+  {
+    "signature": "SyntaxError::NAME OP('=') NUMBER OP('+') OP('*') NUMBER",
+    "family": "other",
+    "sanitisedSnippet": "v1 = 0 + * 0",
+    "outcome": "blocked",
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('=') NUMBER OP('+') OP('*') NUMBER",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T15:19:11.731Z"
+  }
+]

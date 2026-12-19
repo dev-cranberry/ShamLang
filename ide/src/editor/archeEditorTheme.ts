@@ -104,7 +104,7 @@ export const archeBaseTheme = EditorView.theme({
     width: '8px',
     height: '8px',
     borderRadius: '999px',
-    backgroundColor: 'var(--color-accent)',
+    backgroundColor: '#FFBD59',
     transition: 'transform 120ms ease',
   },
   '.cm-deviation-marker:hover::before': {
@@ -115,7 +115,7 @@ export const archeBaseTheme = EditorView.theme({
     outlineOffset: '1px',
   },
   '.cm-deviation-underline': {
-    textDecoration: 'underline dotted var(--color-accent) 2px',
+    textDecoration: 'underline dotted #FFBD59 2px',
     textUnderlineOffset: '4px',
     cursor: 'pointer',
     borderRadius: '2px',
