@@ -80,3 +80,17 @@ v1 v2 != v3 :
 ```python
 v1 v2 > 0 :
 ```
+## 2026-12-19T21:02:51.406Z — PY-SPELLING-001
+- **Family**: spelling
+- **Reason**: Directory match (warn): Misspelled keyword (e.g. pritn, whlie)
+
+```python
+v1 v2 > 0 :
+```
+## 2026-12-19T21:02:51.410Z — NameError::NAME
+- **Family**: naming
+- **Reason**: Blocked / unresolved (NameError: name 's' is not defined)
+
+```python
+v1
+```

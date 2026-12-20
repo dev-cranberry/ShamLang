@@ -1,12 +1,174 @@
 [
   {
-    "signature": "SyntaxError::NAME OP('=') NUMBER OP('+') OP('*') NUMBER",
-    "family": "other",
-    "sanitisedSnippet": "v1 = 0 + * 0",
-    "outcome": "blocked",
     "errorType": "SyntaxError",
-    "tokenPattern": "NAME OP('=') NUMBER OP('+') OP('*') NUMBER",
+    "tokenPattern": "NAME OP('=') NAME OP('(') NAME OP('(') STRING OP(')')",
     "reachedStage": "final_message",
-    "timestamp": "2026-12-19T15:19:11.731Z"
+    "timestamp": "2026-12-19T10:03:34.807Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('=') NAME OP('(') NAME OP('(') STRING OP(')')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:03:36.629Z"
+  },
+  {
+    "errorType": "TypeError",
+    "tokenPattern": "NAME OP('=') NAME OP('(') NAME OP('(') STRING OP(')') OP(')')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:10:02.098Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME STRING",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:25:12.410Z"
+  },
+  {
+    "errorType": "NameError",
+    "tokenPattern": "NAME OP('(') NAME OP('<') NUMBER",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:29:46.848Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME NAME NAME NAME",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:30:53.036Z"
+  },
+  {
+    "errorType": "NameError",
+    "tokenPattern": "NAME OP('(') NAME OP('<') NUMBER",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:43:48.484Z"
+  },
+  {
+    "errorType": "NameError",
+    "tokenPattern": "NAME OP('(') NAME OP('<') NUMBER",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T10:43:48.484Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('(') NAME OP('<') NUMBER OP(')')",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:11:58.218Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "ELSE IF NAME OP('>') NUMBER OP(':')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:20:30.257Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "ELSE IF NAME OP('>') NUMBER OP(':')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:20:33.211Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME NAME IN NAME OP('(') NUMBER OP(')') OP(':')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:21:33.476Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:25:29.424Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "OP(':')",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:25:29.424Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:25:40.178Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "OP(':')",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:25:40.178Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "OP('\\') DEF NAME OP('(') OP(')') OP(':')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:42:32.273Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:45:59.491Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('+') OP('+')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:45:59.492Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:46:05.026Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('+') OP('+')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:46:05.027Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:46:05.556Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('+') OP('+')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:46:05.557Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:46:11.258Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('+') OP('+')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:46:11.258Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "",
+    "reachedStage": "generic_repair",
+    "timestamp": "2026-12-19T14:46:29.159Z"
+  },
+  {
+    "errorType": "SyntaxError",
+    "tokenPattern": "NAME OP('+') OP('+')",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T14:46:29.160Z"
+  },
+  {
+    "signature": "NameError::NAME",
+    "family": "naming",
+    "sanitisedSnippet": "v1",
+    "outcome": "blocked",
+    "errorType": "NameError",
+    "tokenPattern": "NAME",
+    "reachedStage": "final_message",
+    "timestamp": "2026-12-19T21:02:51.408Z"
   }
 ]

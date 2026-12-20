@@ -2130,7 +2130,7 @@ button:not(:disabled):active {
   color: #ffffff;
   border-radius: 999px;
   corner-shape: round;
-  padding-inline-end: 8px;
+  padding-inline-end: 3px;
   border: 1px solid transparent;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }

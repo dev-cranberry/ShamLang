@@ -13,7 +13,6 @@ export interface WallpaperOption {
 }
 
 export const DEFAULT_WALLPAPERS: WallpaperOption[] = [
-  { id: 'shader-sphere', label: 'Shader Gradient' },
   { id: 'obsidian-mesh', label: 'Obsidian Mesh' },
   { id: 'contour-drift', label: 'Countour Drift' },
   { id: 'glass-cells', label: 'Glass Cells' },
@@ -23,12 +22,10 @@ export const DEFAULT_WALLPAPERS: WallpaperOption[] = [
   { id: 'menorah', label: 'Menorah' },
   { id: 'diwali', label: 'Diwali' },
   { id: 'swiss-drafting-grid', label: 'Drafting Grid' },
-  { id: 'swiss-construct-slices', label: 'Construct Slices' },
   { id: 'swiss-index-lines', label: 'Index Lines' },
   { id: 'space-black-hole', label: 'Black Hole' },
   { id: 'space-earth', label: 'Earth' },
   { id: 'space-solar-system', label: 'Solar System' },
-  { id: 'space-stars', label: 'Stars' },
 ];
 
 export interface CustomWallpaper {

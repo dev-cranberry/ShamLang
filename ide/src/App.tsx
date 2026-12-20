@@ -4,14 +4,12 @@ import { AuroraFrostPinesWallpaper } from './components/AuroraFrostPinesWallpape
 import { AutumnHearthWallpaper } from './components/AutumnHearthWallpaper';
 import {
   SwissDraftingGridWallpaper,
-  SwissConstructSlicesWallpaper,
   SwissIndexLinesWallpaper,
 } from './components/SwissWallpapers';
 import {
   BrutalistBlackHoleWallpaper,
   BrutalistEarthWallpaper,
   BrutalistSolarSystemWallpaper,
-  BrutalistStarsWallpaper,
 } from './components/OutOfThisWorldWallpapers';
 import { BlueprintIsometricWallpaper } from './components/BlueprintIsometricWallpaper';
 import { ChampagneClockworkWallpaper } from './components/ChampagneClockworkWallpaper';
@@ -25,7 +23,6 @@ import { HarmonicRibbonsWallpaper } from './components/HarmonicRibbonsWallpaper'
 import { LunarLanternsWallpaper } from './components/LunarLanternsWallpaper';
 import { MenorahWallpaper } from './components/MenorahWallpaper';
 import { ObsidianMeshWallpaper } from './components/ObsidianMeshWallpaper';
-import { ShaderWallpaper } from './components/ShaderWallpaper';
 import { RunPanel } from './components/RunPanel';
 import {
   DEFAULT_WALLPAPERS,
@@ -187,9 +184,9 @@ export function App({ pack }: AppProps) {
   const [strictnessSlider, setStrictnessSlider] = useState<number>(1);
   const [wallpaper, setWallpaper] = useState<string>(() => {
     try {
-      return localStorage.getItem(WALLPAPER_STORAGE_KEY) || 'shader-sphere';
+      return localStorage.getItem(WALLPAPER_STORAGE_KEY) || 'obsidian-mesh';
     } catch {
-      return 'shader-sphere';
+      return 'obsidian-mesh';
     }
   });
   const [customWallpaper, setCustomWallpaper] = useState<CustomWallpaper | null>(() => {
@@ -1080,7 +1077,6 @@ export function App({ pack }: AppProps) {
       className={`arche-shell${wallpaper !== 'default' && wallpaper !== 'none' ? ' has-wallpaper' : ''}`}
       style={shellStyle}
     >
-      {wallpaper === 'shader-sphere' ? <ShaderWallpaper /> : null}
       {wallpaper === 'obsidian-mesh' ? <ObsidianMeshWallpaper /> : null}
       {wallpaper === 'contour-drift' ? <ContourDriftWallpaper /> : null}
       {wallpaper === 'glass-cells' ? <GlassCellsWallpaper /> : null}
@@ -1095,12 +1091,10 @@ export function App({ pack }: AppProps) {
       {wallpaper === 'lunar-lanterns' ? <LunarLanternsWallpaper /> : null}
       {wallpaper === 'autumn-hearth' ? <AutumnHearthWallpaper /> : null}
       {wallpaper === 'swiss-drafting-grid' ? <SwissDraftingGridWallpaper /> : null}
-      {wallpaper === 'swiss-construct-slices' ? <SwissConstructSlicesWallpaper /> : null}
       {wallpaper === 'swiss-index-lines' ? <SwissIndexLinesWallpaper /> : null}
       {wallpaper === 'space-black-hole' ? <BrutalistBlackHoleWallpaper /> : null}
       {wallpaper === 'space-earth' ? <BrutalistEarthWallpaper /> : null}
       {wallpaper === 'space-solar-system' ? <BrutalistSolarSystemWallpaper /> : null}
-      {wallpaper === 'space-stars' ? <BrutalistStarsWallpaper /> : null}
       {wallpaper === 'default' ? (
         <FlickeringGrid squareSize={4} gridGap={6} color="#3f3f46" maxOpacity={0.18} flickerChance={0.1} />
       ) : null}
