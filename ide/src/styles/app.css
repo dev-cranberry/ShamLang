@@ -391,10 +391,10 @@ button:not(:disabled):active {
   background: transparent;
   border: none;
   color: var(--color-text-muted);
-  inline-size: 40px;
-  block-size: 40px;
-  min-inline-size: 40px;
-  min-block-size: 40px;
+  inline-size: 32px;
+  block-size: 32px;
+  min-inline-size: 32px;
+  min-block-size: 32px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1000,10 +1000,10 @@ button:not(:disabled):active {
   border-radius: 50%;
   background: transparent;
   color: #3b82f6;
-  inline-size: 40px;
-  block-size: 40px;
-  min-inline-size: 40px;
-  min-block-size: 40px;
+  inline-size: 32px;
+  block-size: 32px;
+  min-inline-size: 32px;
+  min-block-size: 32px;
   padding: 0;
   display: inline-flex;
   align-items: center;
@@ -1029,8 +1029,8 @@ button:not(:disabled):active {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 18px;
+  height: 18px;
 }
 
 .copy-icon svg,
@@ -1938,12 +1938,11 @@ button:not(:disabled):active {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 4px;
-  border-radius: 9999px;
-  background-color: var(--color-surface);
-  border: var(--border-width) solid var(--color-border);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(8px);
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .ide-icon-img {
@@ -1966,7 +1965,15 @@ button:not(:disabled):active {
 
 .run-icon-btn .material-symbols-outlined,
 .graphics-icon-btn .material-symbols-outlined {
-  font-size: 22px;
+  font-size: 19px;
+}
+
+.icon-btn-copy .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.icon-btn-delete .material-symbols-outlined {
+  font-size: 18px;
 }
 
 .action-btn .material-symbols-outlined {

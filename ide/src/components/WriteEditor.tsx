@@ -258,6 +258,16 @@ export function WriteEditor({
     }).catch(() => {});
   };
 
+  const handleDelete = () => {
+    if (!viewRef.current) return;
+    const docLen = viewRef.current.state.doc.length;
+    if (docLen === 0) return;
+    viewRef.current.dispatch({
+      changes: { from: 0, to: docLen, insert: '' },
+    });
+    viewRef.current.focus();
+  };
+
   return (
     <div ref={containerRef} className="write-editor-host" onContextMenu={handleContextMenu}>
       <div className="editor-floating-actions" role="toolbar" aria-label="Editor actions">
@@ -292,6 +302,15 @@ export function WriteEditor({
             <span className="material-symbols-outlined ic-copy">content_copy</span>
             <span className="material-symbols-outlined ic-check">check</span>
           </span>
+        </button>
+        <button
+          type="button"
+          className="run-icon-btn icon-btn-delete"
+          onClick={handleDelete}
+          title="Clear code"
+          aria-label="Clear code"
+        >
+          <span className="material-symbols-outlined" aria-hidden="true">delete</span>
         </button>
       </div>
       {contextMenu ? (
